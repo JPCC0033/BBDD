@@ -90,8 +90,6 @@ FROM tissues
 JOIN biosamples ON tissues.pk_id_tissue = biosamples.fk_id_tissue
 JOIN experiments ON biosamples.pk_id_biosample = experiments.fk_id_biosample
 JOIN expression ON experiments.pk_id_exp = expression.pk_fk_id_exp
--- Opcional: descomenta la línia següent si només vols comptar gens expressats ('YES')
--- WHERE ex.gene_expressed = 'YES'
 GROUP BY tissues.pk_id_tissue, tissues.name_tissue
 ORDER BY total_gens_diferents DESC
 LIMIT 5;
@@ -115,7 +113,7 @@ SELECT * FROM genes WHERE name_gene = "BRCA1";
 SELECT scientific_name, taxid FROM organisms;
 
 -- Quants experiments es van sequenciar el primer dia de gener del 2001?
-SELECT COUNT(*) FROM experiments WHERE date_sequencing = "2001-01-01";
+SELECT COUNT(*) FROM experiments WHERE date_sequencing > "2026-01-01";
 
 -- Llista tots els teixits de la BBDD i el nombre d'experiments associats (fins i tot si en tenen 0)
 SELECT t.name_tissue AS teixit,
@@ -139,7 +137,7 @@ SELECT tissues.name_tissue,
 -- Quins gens es descriuen com a kinase a la database?
 SELECT name_gene FROM genes WHERE description_gene LIKE "%kinase%";
 
--- All the genes expressed in liver
+-- All the genes expressed in brain
 SELECT DISTINCT 
     genes.name_gene
     FROM genes
@@ -147,7 +145,7 @@ SELECT DISTINCT
         JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
         JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
         JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
-    WHERE LOWER(tissues.name_tissue) = 'liver'
+    WHERE LOWER(tissues.name_tissue) = 'brain'
       AND expression.gene_expressed = 'YES';
  
 -- Estadístiques d'expressió gènica (mitjana, màxim i mínim) per organisme i teixit en experiments de transcripció
@@ -180,56 +178,6 @@ FROM gene_ass
     JOIN organisms ON assemblies.fk_id_organism = organisms.pk_id_organism
 GROUP BY organisms.scientific_name, assemblies.name_ass, assemblies.version_ass
 ORDER BY llargada_mitjana_pb DESC;
-
- -- How many genes are accessible in human liver that are not accessible in small intestine
-SELECT COUNT(DISTINCT expression.pk_fk_id_gene) AS accessible_genes_only_in_human_liver
-    FROM expression
-        JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
-        JOIN exp_da ON experiments.pk_id_exp = exp_da.pk_fk_id_exp
-        JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
-        JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
-        JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
-    WHERE LOWER(tissues.name_tissue) = 'liver'
-      AND LOWER(organisms.scientific_name) = 'homo sapiens'
-      AND expression.pk_fk_id_gene NOT IN (
-          SELECT DISTINCT expression.pk_fk_id_gene
-          FROM expression
-          JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
-          JOIN exp_da ON experiments.pk_id_exp = exp_da.pk_fk_id_exp
-          JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
-          JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
-          JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
-          WHERE LOWER(tissues.name_tissue) = 'small intestine'
-            AND LOWER(organisms.scientific_name) = 'homo sapiens'
-); -- NO FUNCIONA
-
--- In which tisses does LOXL2 have maxim expression for each species? Is it always the same tissue?
-WITH max_expression_per_species AS (
-    SELECT 
-        organisms.pk_id_organism,
-        organisms.scientific_name,
-        tissues.name_tissue,
-        MAX(expression.expression_value) AS max_expression,
-        RANK() OVER (
-            PARTITION BY organisms.pk_id_organism 
-            ORDER BY MAX(expression.expression_value) DESC
-        ) AS ranking
-    FROM expression
-        JOIN genes ON expression.pk_fk_id_gene = genes.pk_id_gene
-        JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
-        JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
-        JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
-        JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
-    WHERE UPPER(genes.name_gene) = 'LOXL2'
-    GROUP BY organisms.pk_id_organism, organisms.scientific_name, tissues.name_tissue
-)
-SELECT 
-    scientific_name,
-    name_tissue AS tissue_with_max_expression,
-    max_expression
-    FROM max_expression_per_species
-    WHERE ranking = 1
-    ORDER BY scientific_name;
 
 -- From all available DNA accessibility experiments in human, which tissue has the most?
 SELECT 
@@ -265,6 +213,83 @@ SELECT
     ORDER BY expression.expression_value DESC
     LIMIT 1;
 
+-- SUBCONSULTA / CTE
+-- In which tisses does LOXL2 have maxim expression for each species? Is it always the same tissue?
+WITH max_expression_per_species as (
+    SELECT 
+        organisms.pk_id_organism,
+        organisms.scientific_name,
+        tissues.name_tissue,
+        MAX(expression.expression_value) as max_expression,
+        RANK() OVER (
+            PARTITION BY organisms.pk_id_organism 
+            ORDER BY MAX(expression.expression_value) DESC
+        ) AS ranking
+    FROM expression
+        JOIN genes ON expression.pk_fk_id_gene = genes.pk_id_gene
+        JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
+        JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
+        JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
+        JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
+    WHERE UPPER(genes.name_gene) = 'LOXL2'
+    GROUP BY organisms.pk_id_organism, organisms.scientific_name, tissues.name_tissue
+)
+SELECT scientific_name,
+        name_tissue as tissue_with_max_expression,
+        max_expression
+    FROM max_expression_per_species
+    WHERE ranking = 1
+    ORDER BY scientific_name;
+
+-- Obtenir per a cada experiment el teixit estudiat, el valor mitjà d'expressió, la quantitat de gens que superen aquesta mitjana i el valor d'expressió màxim enregistrat.
+WITH MitjanaExperiment AS (
+    SELECT 
+        pk_fk_id_exp, 
+        AVG(expression_value) AS mitjana_exp
+    FROM expression
+    GROUP BY pk_fk_id_exp
+)
+SELECT 
+    e.pk_fk_id_exp AS id_experiment,
+    t.name_tissue AS teixit,
+    ROUND(m.mitjana_exp, 2) AS mitjana_experiment,
+    COUNT(e.pk_fk_id_gene) AS gens_sobre_mitjana,
+    MAX(e.expression_value) AS expressio_maxima
+FROM expression e
+INNER JOIN MitjanaExperiment m ON e.pk_fk_id_exp = m.pk_fk_id_exp
+INNER JOIN experiments exp ON e.pk_fk_id_exp = exp.pk_id_exp
+INNER JOIN biosamples b ON exp.fk_id_biosample = b.pk_id_biosample
+INNER JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+WHERE e.expression_value > m.mitjana_exp
+GROUP BY e.pk_fk_id_exp, t.name_tissue, m.mitjana_exp
+ORDER BY gens_sobre_mitjana DESC;
+
+
+-- Mostrar per a cada teixit anatòmic la seva mitjana d'expressió, quants gens diferents la superen i el valor màxim registrat.
+WITH MitjanaPerTeixit as (
+    SELECT 
+        b.fk_id_tissue,
+        AVG(ex.expression_value) as mitjana_teixit
+    FROM expression ex
+    INNER JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+    INNER JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+    GROUP BY b.fk_id_tissue
+)
+SELECT t.name_tissue as teixit,
+        ROUND(mt.mitjana_teixit, 2) as mitjana_del_teixit,
+        COUNT(DISTINCT ex.pk_fk_id_gene) as gens_diferents_sobre_mitjana,
+        MAX(ex.expression_value) as expressio_maxima
+    FROM expression ex
+    INNER JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+    INNER JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+    INNER JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+    INNER JOIN MitjanaPerTeixit mt ON b.fk_id_tissue = mt.fk_id_tissue
+    WHERE ex.expression_value > mt.mitjana_teixit
+    GROUP BY t.pk_id_tissue, t.name_tissue, mt.mitjana_teixit
+    ORDER BY gens_diferents_sobre_mitjana DESC;
+
+
+
 
 -- quins gens tenen una llargada més gran que la mitjana
 /*
@@ -283,7 +308,39 @@ SELECT
         HAVING AVG(gene_ass.gene_length) > m.avg_len;
 
 */
+-- WINDOWS FUNCTIONS 
+--  Calcular el recompte acumulatiu d'experiments seqüenciats al llarg dels anys, ordenats cronològicament per l'any de seqüenciació (date_sequencing).
+SELECT YEAR(date_sequencing) as any_sequenciacio,
+        COUNT(pk_id_exp) as experiments_aquell_any,
+        SUM(COUNT(pk_id_exp)) OVER (ORDER BY YEAR(date_sequencing)) as total_acumulat
+    FROM experiments
+    GROUP BY YEAR(date_sequencing)
+    ORDER BY any_sequenciacio;
 
+--  Assignar un rànquing seqüencial (ROW_NUMBER) als assemblatges genòmics (assemblies) ordenats de més a menys completesa (busco_score) dins de cada organisme (organisms).
+SELECT o.scientific_name as organisme,
+        a.name_ass as assemblatge,
+        a.version_ass as versio,
+        a.busco_score as puntuacio_busco,
+        ROW_NUMBER() OVER (
+            PARTITION BY o.pk_id_organism 
+            ORDER BY a.busco_score DESC
+        ) as posicio_en_organisme
+    FROM assemblies a
+    INNER JOIN organisms o ON a.fk_id_organism = o.pk_id_organism
+    WHERE a.busco_score IS NOT NULL;
+
+-- Funcions de MySQL
+-- Calcular el valor mitjà d'expressió (expression_value) i el nombre de registres agrupats per any i mes de seqüenciació (date_sequencing), 
+    -- aplicant funcions de data (YEAR, MONTH o DATE_FORMAT) i arrodoniment (ROUND).
+SELECT YEAR(e.date_sequencing) as any_seq,
+        MONTH(e.date_sequencing) as mes_seq,
+        COUNT(DISTINCT e.pk_id_exp) as total_experiments,
+        ROUND(AVG(ex.expression_value), 2) as mitjana_expressio
+    FROM experiments e
+    INNER JOIN expression ex ON e.pk_id_exp = ex.pk_fk_id_exp
+    GROUP BY YEAR(e.date_sequencing), MONTH(e.date_sequencing)
+    ORDER BY any_seq DESC, mes_seq DESC;
 
 -- UDF 1: Classificació qualitativa del valor d'expressió gènica
 DROP FUNCTION IF EXISTS fn_nivell_expressio;

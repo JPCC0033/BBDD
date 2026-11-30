@@ -143,14 +143,6 @@ END
 
 DELIMITER ;
 
-CREATE TABLE IF NOT EXISTS queries (
-    fk_fk_id_user int NOT NULL COMMENT "FK de l'usuari lector que fa la consulta",
-    query_number int NOT NULL COMMENT "Número de la consulta feta per un lector. Cada lector té el seu recompte",
-    target_topic ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general') DEFAULT 'general' COMMENT "Camp per a estructurar les consultes basat en 4 taules principals, un càlcul específic o general per la resta",
-    query_text TEXT NOT NULL COMMENT "On queda registrada la consulta feta",
-    date_query TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT "Establiment automàtic de la data on s'ha fet la consulta",
-    CONSTRAINT pk_user_queries PRIMARY KEY (fk_fk_id_user, query_number) COMMENT "Establiment de l'identificador únic com una combinació de l'usuari lector i el número de consulta"
-) COMMENT = "Catàleg de les consultes fetes pels usuaris lectors";
 
 -- bloc experiments
 CREATE TABLE IF NOT EXISTS experiments(
@@ -206,7 +198,7 @@ CREATE TABLE IF NOT EXISTS exp_da(
 CREATE TABLE IF NOT EXISTS exp_tr(
     pk_fk_id_exp int NOT NULL PRIMARY KEY COMMENT "Identificador únic de cada experiment de transcripció que prové de l'identificador únic de l'experiment",
     fk_id_tr int NOT NULL COMMENT "FK del catàleg de tècniques de transcripció específic per cada experiment",
-    rna_extraction_kit varchar(100) NOT NULL COMMENT "Especificacions de la tècnica de transcripció especifica de cada tècnica"
+    rna_extraction_kit varchar(100) COMMENT "Especificacions de la tècnica de transcripció especifica de cada tècnica"
 ) COMMENT = "Relació de cada experiment fet directament de transcriptòmica";
 
 -- foreign keys
