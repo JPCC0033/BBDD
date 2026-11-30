@@ -407,7 +407,7 @@ for exp in gxa_exps:
         
         sql_experiments.append(f"INSERT IGNORE INTO biosamples (pk_id_biosample, purchase_lot, age, sex, name_bios, fk_id_tissue, fk_id_organism) VALUES ({biosample_counter}, NULL, {age_sql}, {sex_sql}, '{bname}', {id_tissue}, {id_org});\n")
         sql_experiments.append(f"INSERT IGNORE INTO experiments (pk_id_exp, date_sequencing, fk_id_biosample, fk_id_platform, fk_fk_id_user) VALUES ({exp_counter}, '{seq_date_gxa}', {biosample_counter}, {id_plat_ebi}, {id_creator});\n")
-        sql_experiments.append(f"INSERT IGNORE INTO exp_tr (pk_fk_id_exp, fk_id_tr, rna_extraction_kit) VALUES ({exp_counter}, 1, NULL);\n")
+        sql_experiments.append(f"INSERT IGNORE INTO exp_tr (pk_fk_id_exp, fk_id_tr, rna_extraction_kit) VALUES ({exp_counter}, 1, 'Standard RNA Extraction Kit');\n")
         exp_ids_col[col_idx] = exp_counter
         biosample_counter += 1
         exp_counter += 1
@@ -467,17 +467,10 @@ with open(nom_fitxer, "w", encoding="utf-8") as f:
             simbol = next(iter((fila.get("Gene Names (primary)") or "").split(" ")), "").strip().upper()[:50]
             if not simbol or simbol.isdigit() or len(simbol) < 2 or simbol.startswith("-") or simbol in gens_vistos_sp:
                 continue
-
-            gens_vistos_sp.add(simbol)
-            if len(gens_per_org.get(id_org, [])) < 500:
-        
-        for fila in lector:
-            simbol = next(iter((fila.get("Gene Names (primary)") or "").split(" ")), "").strip().upper()[:50]
-            if not simbol or simbol in gens_vistos_sp:
-                continue
             gens_vistos_sp.add(simbol)
             if len(gens_per_org.get(id_org, [])) < 500:
                 gens_per_org.setdefault(id_org, []).append(gene_counter if simbol not in gene_dict else gene_dict[simbol])
+
 
             if simbol not in gene_dict:
                 id_gen = gene_counter
