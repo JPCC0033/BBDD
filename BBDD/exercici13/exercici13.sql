@@ -1,4 +1,4 @@
--- Ejercicio 12. Subconsultas
+-- Ejercicio 13. Subconsultas
     -- Usando la Base de Datos jardineria:
 use jardineria;
 
