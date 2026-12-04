@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CatchGENE | Projecte Base de Dades (IFCD47)</title>
+<style>
+  :root {
+    --bg: #090d16; --card: #111827; --card-alt: #161f33; --border: #1f2937;
+    --text: #f3f4f6; --muted: #9ca3af; --green: #10b981; --cyan: #06b6d4;
+    --amber: #f59e0b; --purple: #a855f7; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  body { line-height: 1.6; }
+  a { text-decoration: none; color: inherit; }
+  code, pre { font-family: 'Consolas', 'Courier New', monospace; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+  /* Navegació */
+  nav { position: sticky; top: 0; z-index: 100; background: rgba(17, 24, 39, 0.95); border-bottom: 1px solid var(--border); padding: 14px 0; backdrop-filter: blur(8px); }
+  .nav-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .brand { font-size: 1.25rem; font-weight: 800; color: var(--green); display: flex; align-items: center; gap: 8px; }
+  .brand span { font-size: 0.75rem; color: var(--muted); background: #1f2937; padding: 2px 8px; border-radius: 6px; }
+  .nav-links { display: flex; gap: 18px; align-items: center; font-size: 0.88rem; font-weight: 600; color: #d1d5db; flex-wrap: wrap; }
+  .nav-links a:hover { color: var(--green); }
+  .btn-gh { background: #1f2937; border: 1px solid #374151; padding: 6px 14px; border-radius: 8px; color: #fff; }
+  .btn-gh:hover { background: #374151; }
+
+  /* Portada / Hero */
+  header { padding: 64px 0; border-bottom: 1px solid var(--border); background: radial-gradient(circle at top right, #064e3b33, transparent 50%), var(--bg); }
+  .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+  .badge { display: inline-block; background: #064e3b66; color: #6ee7b7; border: 1px solid #059669; padding: 4px 12px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; margin-bottom: 16px; }
+  h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; margin-bottom: 18px; }
+  h1 span { color: var(--green); }
+  .lead { color: var(--muted); font-size: 1.05rem; margin-bottom: 28px; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; cursor: pointer; border: none; }
+  .btn-primary { background: var(--green); color: #052e16; }
+  .btn-primary:hover { background: #34d399; }
+  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid #374151; }
+  .btn-secondary:hover { border-color: var(--cyan); }
+
+  /* Targetes Mètriques */
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .metric-card { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 16px; }
+  .metric-top { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+  .metric-val { font-size: 2rem; font-weight: 800; color: #fff; }
+  .metric-sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* Seccions i Grids */
+  section { padding: 56px 0; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.75rem; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .sec-desc { color: var(--muted); font-size: 0.95rem; margin-bottom: 32px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } .grid-6 { grid-template-columns: repeat(3, 1fr); } }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+  .card h3 { font-size: 1.05rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card ul { list-style: none; space-y: 10px; }
+  .card li { font-size: 0.88rem; color: #d1d5db; margin-bottom: 10px; padding-left: 22px; position: relative; }
+  .card li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: bold; }
+  .card li.pending::before { content: "⏳"; color: var(--amber); }
+
+  /* Pestanyes i Codi */
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tab-btn { padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; background: var(--card); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+  .tab-btn.active { background: var(--green); color: #052e16; border-color: var(--green); }
+  .sub-btn { padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; background: var(--card); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+  .sub-btn.active { background: var(--amber); color: #1c1917; border-color: var(--amber); }
+  .panel, .sub-panel { display: none; }
+  .panel.active, .sub-panel.active { display: block; }
+
+  .code-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .copy-btn { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+  .copy-btn:hover { background: #374151; }
+  pre { background: #05080f; border: 1px solid #1e293b; padding: 16px; border-radius: 12px; overflow-x: auto; font-size: 0.82rem; color: #e2e8f0; max-height: 360px; }
+  .pill { display: inline-block; padding: 5px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; margin: 4px 4px 0 0; }
+  footer { text-align: center; padding: 32px; color: var(--muted); font-size: 0.82rem; }
+  /* Taules de resultats SQL */
+  .q-item { background: #0d1322; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .q-title { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .q-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .q-grid { grid-template-columns: 1fr; } }
+  .res-box { background: #05080f; border: 1px solid #1e293b; border-radius: 10px; overflow-x: auto; }
+  .res-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--green); font-weight: 700; padding: 6px 12px; border-bottom: 1px solid #1e293b; background: #090d16; }
+  table.sql-res { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; }
+  table.sql-res th { background: #111827; color: #93c5fd; padding: 7px 10px; border-bottom: 1px solid #1f2937; font-family: 'Consolas', monospace; }
+  table.sql-res td { padding: 6px 10px; border-bottom: 1px solid #111827; color: #e2e8f0; font-family: 'Consolas', monospace; }
+  table.sql-res tr:last-child td { border-bottom: none; }
+
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="brand">🧬 CatchGENE <span>MF01 · IFCD47</span></div>
+    <div class="nav-links">
+      <a href="#requisits">1. Requisits</a>
+      <a href="#model-er">2. Model E-R &amp; 3FN</a>
+      <a href="#explorador">3. DDL, Inserts &amp; Consultes</a>
+      <a href="#avancat">4. ETL &amp; PyTorch</a>
+      <a href="#fitxers">5. Fitxers</a>
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/" target="_blank" class="btn-gh">GitHub ↗</a>
+    </div>
+
+  </div>
+</nav>
+
+<header>
+  <div class="container hero-grid">
+    <div>
+      <div class="badge">✨ Autor: Joan Pau Cebrià i Costa · MySQL 8.0+</div>
+      <h1>Sistema de Gestió Genòmica <span>CatchGENE</span></h1>
+      <p class="lead">Base de dades relacional normalitzada (3FN) dissenyada per integrar experiments de <strong>transcriptòmica (RNA-seq)</strong> i <strong>epigenètica (ChIP-seq, ATAC-seq)</strong> vinculats a gens, anotacions funcionals (<em>Gene Ontology</em>), espècies animals i assemblatges genòmics.</p>
+      <div class="hero-btns">
+        <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE.sql" target="_blank" class="btn btn-primary">📄 catchGENE.sql</a>
+        <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE_inserts.sql" target="_blank" class="btn btn-secondary">📊 catchGENE_inserts.sql</a>
+        <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE_consultes.sql" target="_blank" class="btn btn-secondary">🔍 catchGENE_consultes.sql</a>
+        <a href="#fitxers" class="btn btn-secondary" style="border-color:var(--amber); color:#fcd34d;">📁 Tots els fitxers (7)</a>
+      </div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-card" style="border-color:#10b98144"><div class="metric-top" style="color:var(--green)"><span>Esquema 3FN</span><span>📐</span></div><div class="metric-val">24</div><div class="metric-sub">Taules Normalitzades</div></div>
+      <div class="metric-card" style="border-color:#06b6d444"><div class="metric-top" style="color:var(--cyan)"><span>Jerarquies</span><span>🔀</span></div><div class="metric-val">2 ISA</div><div class="metric-sub">Disjunta &amp; Solapada</div></div>
+      <div class="metric-card" style="border-color:#f59e0b44"><div class="metric-top" style="color:var(--amber)"><span>Lògica SQL</span><span>⚡</span></div><div class="metric-val">3 + 3</div><div class="metric-sub">Triggers &amp; Vistes</div></div>
+      <div class="metric-card" style="border-color:#a855f744"><div class="metric-top" style="color:var(--purple)"><span>Escala Real</span><span>🧠</span></div><div class="metric-val">&gt;1,4M</div><div class="metric-sub">Registres + PyTorch</div></div>
+    </div>
+  </div>
+</header>
+<!-- SECCIÓ 1: Requisits del PDF -->
+<section id="requisits">
+  <div class="container">
+    <h2>📋 1. Compliment dels Requisits (IFCD47)</h2>
+    <p class="sec-desc">Estat actual del projecte segons l'enunciat oficial <code>proyecto-bbdd.pdf</code> i la memòria MF01.</p>
+    <div class="grid-3">
+      <div class="card" style="border-color:#10b98144">
+        <h3 style="color:var(--green)">✅ Disseny i Dades (Completat)</h3>
+        <ul>
+          <li><strong>24 taules en 3FN</strong> amb Diagrama E-R i Model Relacional.</li>
+          <li><strong>Mínim 15 registres</strong> per taula principal (60 a <code>expression</code>, 30 a <code>users</code>).</li>
+          <li>Restriccions <code>UNIQUE</code>, <code>NOT NULL</code>, <code>CHECK</code> (<code>age &gt;= 0</code>) i camp generat <code>gene_length</code>.</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:#06b6d444">
+        <h3 style="color:var(--cyan)">✅ Consultes i Vistes (Completat)</h3>
+        <ul>
+          <li><strong>3 Vistes de documentació:</strong> <code>info_tablas</code>, <code>registros_tablas</code> i <code>estructura_bbdd</code>.</li>
+          <li><strong>18 consultes SQL:</strong> selecció simple, <code>INNER/LEFT JOIN</code> i +10 funcions natives.</li>
+          <li><strong>CTEs (<code>WITH</code>)</strong> i <strong>Window Functions</strong> (<code>RANK()</code>, <code>ROW_NUMBER()</code>, <code>SUM() OVER</code>).</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:#f59e0b44">
+        <h3 style="color:var(--amber)">🛠️ Objectes i Següents Passos</h3>
+        <ul>
+          <li><strong>3 Triggers actius:</strong> llindar d'expressió, control de dates futures i quota <code>max_QxD</code>.</li>
+          <li class="pending"><strong>Pendent MF02:</strong> 2 Funcions UDF, Procediment amb Transacció i Event periòdic.</li>
+          <li class="pending"><strong>Pendent MF02:</strong> Rols SQL (<code>admin</code> / <code>lector</code>) i assignació d'usuaris DCL.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECCIÓ 2: Model E-R i Jerarquies ISA -->
+<section id="model-er">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
+      <div>
+        <h2>🕸️ 2. Model Entitat-Relació i Jerarquies ISA</h2>
+        <p class="sec-desc" style="margin-bottom:0">Arquitectura dividida en 4 blocus funcionals i dues especialitzacions ISA.</p>
+      </div>
+      <div class="tabs" style="margin-bottom:0">
+        <button onclick="showErView('er-blocs', this)" class="tab-btn active">🧩 Arquitectura per Blocs</button>
+        <button onclick="showErView('er-img', this)" class="tab-btn">🖼️ Diagrama E-R Original</button>
+      </div>
+    </div>
+
+    <div id="er-blocs" class="er-view grid-2">
+      <div class="card" style="border-left:4px solid var(--green)">
+        <h3 style="color:var(--green)">🧪 Bloc 1: Biologia i Mostres</h3>
+        <ul>
+          <li><strong>organisms</strong> (<code>scientific_name</code>, <code>taxid</code>) i <strong>tissues</strong>.</li>
+          <li><strong>biosamples</strong>: vincula 1 organisme + 1 teixit (<code>age &gt;= 0</code>, <code>sex</code>, <code>purchase_lot</code>).</li>
+          <li>D'una <em>biosample</em> es poden fer múltiples experiments (1:N).</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:4px solid var(--cyan)">
+        <h3 style="color:var(--cyan)">🔬 Bloc 2: Experiments (ISA Disjunta)</h3>
+        <ul>
+          <li><strong>experiments</strong> + <strong>platforms</strong> + <strong>users_creators</strong>.</li>
+          <li><strong>Jerarquia ISA Total i Disjunta:</strong> cada experiment pertany obligatòriament a un dels 4 tipus: <code>exp_hm</code>, <code>exp_tf</code>, <code>exp_da</code> o <code>exp_tr</code>.</li>
+          <li>Cada branca connecta amb el seu propi catàleg tècnic.</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:4px solid var(--purple)">
+        <h3 style="color:var(--purple)">🧬 Bloc 3: Genòmica i Anotació</h3>
+        <ul>
+          <li><strong>genes</strong>, <strong>assemblies</strong> (BUSCO, Ensembl URL) i <strong>gene_ontologies</strong>.</li>
+          <li><strong>gene_ass (N:M):</strong> coordenades <code>TSS</code>, <code>TES</code> i <code>gene_length</code> calculat.</li>
+          <li><strong>expression (N:M):</strong> creua <code>experiments</code> amb <code>genes</code>.</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:4px solid var(--amber)">
+        <h3 style="color:var(--amber)">👥 Bloc 4: Usuaris i Auditoria (ISA Solapada)</h3>
+        <ul>
+          <li><strong>laboratories</strong> (1:N) → <strong>users</strong>.</li>
+          <li><strong>Jerarquia ISA Total i Solapada:</strong> un usuari pot ser <code>users_creators</code> (amb <code>orcid</code>), <code>users_readers</code> (amb <code>max_QxD</code>) o ambdós.</li>
+          <li><strong>queries:</strong> historial de consultes per usuari lector.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="er-img" class="er-view card" style="display:none; text-align:center;">
+      <img src="assets/diagrama_er.png" alt="Diagrama E-R CatchGENE" style="max-width:100%; max-height:650px; border-radius:12px;" onerror="this.style.display='none'; document.getElementById('er-fallback').style.display='block';">
+      <div id="er-fallback" style="display:none; padding:40px 20px; color:var(--muted);">
+        <p style="font-size:1.1rem; color:#fff; font-weight:bold; margin-bottom:8px;">📂 Posa aquí la captura del teu Diagrama E-R (pàg. 4 del PDF)</p>
+        <p>Crea la carpeta <code>assets</code> dins de <code>catchGENE</code> i guarda la imatge com a <code>assets/diagrama_er.png</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- SECCIÓ 3: Explorador DDL, Inserts i Consultes -->
+<section id="explorador">
+  <div class="container">
+    <h2>🗄️ 3. Explorador Interactiu: Estructura (24 taules), Inserts i Consultes</h2>
+    <p class="sec-desc">Inspecciona el codi SQL complet del projecte CatchGENE organitzat per blocus.</p>
+
+    <div class="tabs">
+      <button onclick="openMainTab('tab-ddl', this)" class="tab-btn active">🏗️ 1. Estructura Taules (24 DDL)</button>
+      <button onclick="openMainTab('tab-inserts', this)" class="tab-btn">📊 2. Joc de Dades (Inserts)</button>
+      <button onclick="openMainTab('tab-consultes', this)" class="tab-btn">🔍 3. Consultes i Vistes (1 a 1)</button>
+      <button onclick="openMainTab('tab-triggers', this)" class="tab-btn">⚡ 4. Triggers (3) i Lògica</button>
+    </div>
+
+    <!-- PANEL 1: ESTRUCTURA DE LES 24 TAULES -->
+    <div id="tab-ddl" class="panel active">
+      <div class="tabs">
+        <button onclick="openSubTab('ddl-b1', this)" class="sub-btn active">🧪 Biologia &amp; Catàlegs (8)</button>
+        <button onclick="openSubTab('ddl-b2', this)" class="sub-btn">👥 Usuaris &amp; Queries (5)</button>
+        <button onclick="openSubTab('ddl-b3', this)" class="sub-btn">🔬 Experiments &amp; ISA (5)</button>
+        <button onclick="openSubTab('ddl-b4', this)" class="sub-btn">🧬 Genòmica &amp; N:M (6)</button>
+      </div>
+
+      <div id="ddl-b1" class="sub-panel active card">
+        <div class="code-header"><strong style="color:var(--green)">1. tissues · 2. organisms · 3. biosamples · 4. platforms · 5-8. Catàlegs (8 taules)</strong><button onclick="copyCode('c-ddl-b1')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ddl-b1"><code>CREATE TABLE tissues (pk_id_tissue INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name_tissue VARCHAR(100) NOT NULL);
+CREATE TABLE organisms (pk_id_organism INT NOT NULL AUTO_INCREMENT PRIMARY KEY, scientific_name VARCHAR(50) UNIQUE NOT NULL, nom_cat VARCHAR(50), taxid INT UNIQUE NOT NULL);
+CREATE TABLE biosamples (
+    pk_id_biosample INT NOT NULL AUTO_INCREMENT PRIMARY KEY, purchase_lot INT, age DECIMAL(10,2), sex VARCHAR(20),
+    name_bios VARCHAR(50) UNIQUE NOT NULL, fk_id_tissue INT, fk_id_organism INT,
+    CONSTRAINT age_unsigned CHECK (age >= 0),
+    CONSTRAINT bios_tis FOREIGN KEY (fk_id_tissue) REFERENCES tissues(pk_id_tissue) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT bios_org FOREIGN KEY (fk_id_organism) REFERENCES organisms(pk_id_organism) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+CREATE TABLE platforms (pk_id_platform INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name_platform VARCHAR(100) NOT NULL);
+CREATE TABLE histone_catalog (pk_id_hm INT NOT NULL PRIMARY KEY, name_hm VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE tf_catalog (pk_id_tf INT NOT NULL PRIMARY KEY, name_tf VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE accessibility_catalog (pk_id_da INT NOT NULL PRIMARY KEY, name_da VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE transcription_catalog (pk_id_tr INT NOT NULL PRIMARY KEY, name_tr VARCHAR(20) NOT NULL);</code></pre>
+      </div>
+
+      <div id="ddl-b2" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--amber)">9. laboratories · 10. users · 11. users_creators · 12. users_readers · 13. queries (5 taules)</strong><button onclick="copyCode('c-ddl-b2')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ddl-b2"><code>CREATE TABLE laboratories (pk_id_lab INT NOT NULL AUTO_INCREMENT PRIMARY KEY, institucio VARCHAR(50) NOT NULL UNIQUE, url_lab VARCHAR(100));
+CREATE TABLE users (
+    pk_id_user INT NOT NULL AUTO_INCREMENT PRIMARY KEY, username VARCHAR(50) NOT NULL UNIQUE, email VARCHAR(100) NOT NULL UNIQUE, fk_id_lab INT,
+    CONSTRAINT user_lab FOREIGN KEY (fk_id_lab) REFERENCES laboratories(pk_id_lab) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+-- Jerarquia ISA Solapada d'Usuaris
+CREATE TABLE users_creators (pk_fk_id_user INT NOT NULL PRIMARY KEY, orcid VARCHAR(19) UNIQUE, FOREIGN KEY (pk_fk_id_user) REFERENCES users(pk_id_user) ON DELETE CASCADE);
+CREATE TABLE users_readers (pk_fk_id_user INT NOT NULL PRIMARY KEY, max_QxD INT DEFAULT 100, FOREIGN KEY (pk_fk_id_user) REFERENCES users(pk_id_user) ON DELETE CASCADE);
+CREATE TABLE queries (
+    fk_fk_id_user INT NOT NULL, query_number INT NOT NULL,
+    target_topic ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general') DEFAULT 'general',
+    query_text TEXT NOT NULL, date_query TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (fk_fk_id_user, query_number), FOREIGN KEY (fk_fk_id_user) REFERENCES users_readers(pk_fk_id_user) ON DELETE CASCADE
+);</code></pre>
+      </div>
+
+      <div id="ddl-b3" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--cyan)">14. experiments · 15. exp_hm · 16. exp_tf · 17. exp_da · 18. exp_tr (5 taules)</strong><button onclick="copyCode('c-ddl-b3')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ddl-b3"><code>CREATE TABLE experiments (
+    pk_id_exp INT NOT NULL AUTO_INCREMENT PRIMARY KEY, date_sequencing DATE NOT NULL DEFAULT '2001-01-01',
+    fk_id_biosample INT, fk_id_platform INT, fk_fk_id_user INT,
+    FOREIGN KEY (fk_id_platform) REFERENCES platforms(pk_id_platform) ON DELETE RESTRICT,
+    FOREIGN KEY (fk_id_biosample) REFERENCES biosamples(pk_id_biosample) ON DELETE RESTRICT,
+    FOREIGN KEY (fk_fk_id_user) REFERENCES users_creators(pk_fk_id_user) ON DELETE RESTRICT
+);
+-- Jerarquia ISA Disjunta d'Experiments (4 branques)
+CREATE TABLE exp_hm (pk_fk_id_exp INT NOT NULL PRIMARY KEY, fk_id_hm INT NOT NULL, antibody VARCHAR(50), FOREIGN KEY (pk_fk_id_exp) REFERENCES experiments(pk_id_exp) ON DELETE CASCADE, FOREIGN KEY (fk_id_hm) REFERENCES histone_catalog(pk_id_hm));
+CREATE TABLE exp_tf (pk_fk_id_exp INT NOT NULL PRIMARY KEY, fk_id_tf INT NOT NULL, antibody VARCHAR(50), FOREIGN KEY (pk_fk_id_exp) REFERENCES experiments(pk_id_exp) ON DELETE CASCADE, FOREIGN KEY (fk_id_tf) REFERENCES tf_catalog(pk_id_tf));
+CREATE TABLE exp_da (pk_fk_id_exp INT NOT NULL PRIMARY KEY, fk_id_da INT NOT NULL, technique_used VARCHAR(100) NOT NULL, FOREIGN KEY (pk_fk_id_exp) REFERENCES experiments(pk_id_exp) ON DELETE CASCADE, FOREIGN KEY (fk_id_da) REFERENCES accessibility_catalog(pk_id_da));
+CREATE TABLE exp_tr (pk_fk_id_exp INT NOT NULL PRIMARY KEY, fk_id_tr INT NOT NULL, rna_extraction_kit VARCHAR(100), FOREIGN KEY (pk_fk_id_exp) REFERENCES experiments(pk_id_exp) ON DELETE CASCADE, FOREIGN KEY (fk_id_tr) REFERENCES transcription_catalog(pk_id_tr));</code></pre>
+      </div>
+
+      <div id="ddl-b4" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--purple)">19. assemblies · 20. gene_ontologies · 21. genes · 22. gene_go · 23. gene_ass · 24. expression (6 taules)</strong><button onclick="copyCode('c-ddl-b4')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ddl-b4"><code>CREATE TABLE assemblies (pk_id_ass INT NOT NULL AUTO_INCREMENT PRIMARY KEY, url_link VARCHAR(255) NOT NULL UNIQUE, busco_score DECIMAL(10,2), name_ass VARCHAR(100), date_of_release DATE, version_ass VARCHAR(50) NOT NULL UNIQUE, fk_id_organism INT, FOREIGN KEY (fk_id_organism) REFERENCES organisms(pk_id_organism));
+CREATE TABLE gene_ontologies (pk_id_GO INT NOT NULL AUTO_INCREMENT PRIMARY KEY, desc_GO TEXT, GO_number VARCHAR(15) NOT NULL UNIQUE);
+CREATE TABLE genes (pk_id_gene INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name_gene VARCHAR(50) UNIQUE, description_gene TEXT);
+CREATE TABLE gene_go (pk_fk_id_GO INT NOT NULL, pk_fk_id_gene INT NOT NULL, PRIMARY KEY (pk_fk_id_GO, pk_fk_id_gene), FOREIGN KEY (pk_fk_id_GO) REFERENCES gene_ontologies(pk_id_GO), FOREIGN KEY (pk_fk_id_gene) REFERENCES genes(pk_id_gene));
+CREATE TABLE gene_ass (pk_fk_id_ass INT NOT NULL, pk_fk_id_gene INT NOT NULL, TSS INT, TES INT, gene_length DECIMAL(10,2) GENERATED ALWAYS AS (ABS(TES - TSS)) STORED, PRIMARY KEY (pk_fk_id_ass, pk_fk_id_gene), FOREIGN KEY (pk_fk_id_ass) REFERENCES assemblies(pk_id_ass), FOREIGN KEY (pk_fk_id_gene) REFERENCES genes(pk_id_gene));
+CREATE TABLE expression (pk_fk_id_exp INT NOT NULL, pk_fk_id_gene INT NOT NULL, expression_value DECIMAL(10, 2) NOT NULL, gene_expressed ENUM('YES', 'NO'), PRIMARY KEY (pk_fk_id_exp, pk_fk_id_gene), CONSTRAINT chk_expression_positive CHECK (expression_value >= 0), FOREIGN KEY (pk_fk_id_exp) REFERENCES experiments(pk_id_exp), FOREIGN KEY (pk_fk_id_gene) REFERENCES genes(pk_id_gene));</code></pre>
+      </div>
+    </div>
+        <!-- PANEL 2: JOC DE DADES (inserts_catchgene.sql) -->
+    <div id="tab-inserts" class="panel">
+      <div class="grid-6">
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:var(--cyan)">60</div><div class="metric-sub">expression</div></div>
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:var(--green)">30</div><div class="metric-sub">users (15+15)</div></div>
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:var(--amber)">20</div><div class="metric-sub">gene_ass / go</div></div>
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:var(--purple)">18</div><div class="metric-sub">experiments</div></div>
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:var(--blue)">15</div><div class="metric-sub">genes / labs</div></div>
+        <div class="metric-card" style="padding:14px; text-align:center;"><div class="metric-val" style="font-size:1.5rem; color:#ec4899">15</div><div class="metric-sub">biosamples</div></div>
+      </div>
+
+      <div class="tabs">
+        <button onclick="openSubTab('ins-bio', this)" class="sub-btn active">🧪 1. Biologia &amp; Mostres (25)</button>
+        <button onclick="openSubTab('ins-cat', this)" class="sub-btn">📚 2. Catàlegs Tècnics (25)</button>
+        <button onclick="openSubTab('ins-usr', this)" class="sub-btn">👥 3. Labs, Usuaris &amp; Queries (90)</button>
+        <button onclick="openSubTab('ins-exp', this)" class="sub-btn">🔬 4. Experiments &amp; ISA (36)</button>
+        <button onclick="openSubTab('ins-gen', this)" class="sub-btn">🧬 5. Genòmica &amp; Expression (128)</button>
+      </div>
+
+      <div id="ins-bio" class="sub-panel active card">
+        <div class="code-header"><strong style="color:var(--green)">1. TISSUES (5) · 2. ORGANISMS (5) · 3. BIOSAMPLES (15)</strong><button onclick="copyCode('c-ins-bio')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ins-bio"><code>INSERT INTO tissues (pk_id_tissue, name_tissue) VALUES
+(1, 'Cerebral cortex'), (2, 'Liver'), (3, 'Heart left ventricle'), (4, 'Lung'), (5, 'Skeletal muscle');
+
+INSERT INTO organisms (pk_id_organism, scientific_name, nom_cat, taxid) VALUES
+(1, 'Homo sapiens', 'Humà', 9606), (2, 'Mus musculus', 'Ratolí comú', 10090),
+(3, 'Danio rerio', 'Peix zebra', 7955), (4, 'Drosophila melanogaster', 'Mosca del vinagre', 7227),
+(5, 'Rattus norvegicus', 'Rata comuna', 10116);
+
+INSERT INTO biosamples (pk_id_biosample, purchase_lot, age, sex, name_bios, fk_id_tissue, fk_id_organism) VALUES
+(1, 202301, 34.50, 'Female', 'HS_CORTEX_01', 1, 1), (2, 202302, 45.00, 'Male', 'HS_LIVER_01', 2, 1),
+(3, NULL, 28.00, 'Female', 'HS_HEART_01', 3, 1), (4, 202303, 0.25, 'Male', 'MM_CORTEX_01', 1, 2),
+(5, 202304, 0.50, 'Female', 'MM_LIVER_01', 2, 2), (6, NULL, NULL, 'Mixed', 'DR_WHOLE_LUNG_01', 4, 3),
+(7, 202401, 52.00, 'Male', 'HS_MUSCLE_01', 5, 1), (8, 202402, 1.00, 'Female', 'RN_HEART_01', 3, 5),
+(9, 202403, 41.00, 'Female', 'HS_LUNG_02', 4, 1), (10, 202404, 60.50, 'Male', 'HS_CORTEX_02', 1, 1),
+(11, NULL, 0.75, 'Female', 'MM_HEART_01', 3, 2), (12, 202405, 1.20, 'Male', 'DR_LIVER_01', 2, 3),
+(13, NULL, 0.05, 'Mixed', 'DM_WHOLE_01', 1, 4), (14, 202406, 1.50, 'Female', 'RN_CORTEX_01', 1, 5),
+(15, 202407, 33.00, 'Male', 'HS_LIVER_02', 2, 1);</code></pre>
+      </div>
+
+      <div id="ins-cat" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--cyan)">4. PLATFORMS (5) · 5-8. CATÀLEGS D'EPIGENÈTICA I TRANSCRIPCIÓ (20)</strong><button onclick="copyCode('c-ins-cat')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ins-cat"><code>INSERT INTO platforms VALUES (1, 'Illumina NovaSeq 6000'), (2, 'Illumina HiSeq 4000'), (3, 'Illumina NextSeq 500'), (4, 'PacBio Sequel II'), (5, 'Oxford Nanopore PromethION');
+INSERT INTO histone_catalog VALUES (1, 'H3K27ac'), (2, 'H3K4me3'), (3, 'H3K27me3'), (4, 'H3K36me3'), (5, 'H3K9me3');
+INSERT INTO tf_catalog VALUES (1, 'CTCF'), (2, 'TP53'), (3, 'MYC'), (4, 'FOXP3'), (5, 'GATA1');
+INSERT INTO accessibility_catalog VALUES (1, 'ATAC-seq'), (2, 'DNase-seq'), (3, 'MNase-seq'), (4, 'FAIRE-seq'), (5, 'CUT&amp;RUN-acc');
+INSERT INTO transcription_catalog VALUES (1, 'bulk RNA-seq'), (2, 'total RNA-seq'), (3, 'scRNA-seq'), (4, 'PRO-seq'), (5, 'nascent-RNA-seq');</code></pre>
+      </div>
+
+      <div id="ins-usr" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--amber)">9. LABORATORIES (15) · 10-12. USERS ISA SOLAPADA (30) · 13. QUERIES (15)</strong><button onclick="copyCode('c-ins-usr')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ins-usr"><code>-- 15 Laboratoris (CRG, IRB, EMBL-EBI, CNAG-CRG, Broad Institute, ICO, VHIO, IDIBAPS, IBE, Sanger, Max Planck, CSHL, Stanford, ETH Zurich, Pasteur)
+-- 30 Usuaris: 15 Creadors (amb ORCID) i 15 Lectors (amb límit max_QxD)
+INSERT INTO users_creators (pk_fk_id_user, orcid) VALUES
+(1, '0000-0002-1825-0097'), (3, '0000-0001-5109-3700'), (4, '0000-0003-1415-9269'), (6, '0000-0002-9079-593X'),
+(7, '0000-0001-2345-6789'), (8, '0000-0002-3456-7891'), (9, '0000-0003-4567-8912'), (10, '0000-0001-9876-5432'),
+(11, '0000-0002-8765-4321'), (12, '0000-0003-7654-3210'), (13, '0000-0001-1122-3344'), (14, '0000-0002-2233-4455'),
+(15, '0000-0003-3344-5566'), (16, '0000-0001-4455-6677'), (17, '0000-0002-5566-7788');
+
+INSERT INTO users_readers (pk_fk_id_user, max_QxD) VALUES
+(2, 100), (5, 50), (18, 100), (19, 80), (20, 100), (21, 60), (22, 100), (23, 90),
+(24, 100), (25, 75), (26, 100), (27, 100), (28, 50), (29, 100), (30, 85);</code></pre>
+      </div>
+
+      <div id="ins-exp" class="sub-panel card">
+        <div class="code-header"><strong style="color:var(--purple)">14. EXPERIMENTS (18) · 15. JERARQUIA ISA DISJUNTA (HM, TF, DA, TR)</strong><button onclick="copyCode('c-ins-exp')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ins-exp"><code>-- 18 Experiments seqüenciats entre 2023 i 2024 repartits en les 4 branques ISA:
+INSERT INTO exp_hm VALUES (1, 1, 'Abcam ab4729'), (2, 2, 'Active Motif 39159'), (3, 3, 'Millipore 07-449'), (13, 4, 'Abcam ab9050');
+INSERT INTO exp_tf VALUES (4, 1, 'Millipore 07-729'), (5, 2, 'Santa Cruz sc-126'), (6, 3, 'Abcam ab32072'), (14, 4, 'eBioscience 14-4776');
+INSERT INTO exp_da VALUES (7, 1, 'Omni-ATAC standard protocol'), (8, 2, 'Double-hit DNase I digestion'), (9, 1, 'Single-cell ATAC-seq v1.1'), (15, 3, 'MNase-seq chromatin digestion');
+INSERT INTO exp_tr VALUES (10, 1, 'Qiagen RNeasy Mini Kit'), (11, 2, 'TRIzol Reagent + Ribo-Zero'), (12, 3, '10x Genomics Chromium Next GEM'), (16, 1, 'Qiagen RNeasy Plus'), (17, 2, 'Ambion PureLink RNA'), (18, 1, 'Illumina TruSeq Stranded');</code></pre>
+      </div>
+
+      <div id="ins-gen" class="sub-panel card">
+        <div class="code-header"><strong style="color:#ec4899">16-20. GENÒMICA &amp; GO (68) · 21. EXPRESSION (60 registres avaluats per Trigger)</strong><button onclick="copyCode('c-ins-gen')" class="copy-btn">Copiar SQL</button></div>
+        <pre id="c-ins-gen"><code>-- 5 Assemblies (GRCh38.p14, GRCh37.p13, GRCm39, GRCz11, mRatBN7.2) + 8 Gene Ontologies + 15 Gens
+-- 20 Relacions GENE_GO i 20 coordenades GENE_ASS (gene_length = ABS(TES - TSS) autogenerada)
+-- 60 Valors a EXPRESSION (gene_expressed assignat dinàmicament pel Trigger):
+INSERT INTO expression (pk_fk_id_exp, pk_fk_id_gene, expression_value) VALUES
+(1, 1, 4.50), (1, 2, 0.40), (1, 3, 12.80), (1, 6, 45.20), (1, 7, 38.10),       -- Exp 1 (HM >= 1.0)
+(4, 1, 3.10), (4, 3, 18.40), (4, 6, 22.10), (4, 8, 9.50), (4, 10, 0.05),       -- Exp 4 (TF >= 1.0)
+(7, 1, 6.80), (7, 4, 1.50), (7, 6, 60.50), (7, 7, 55.20), (7, 8, 1.10),        -- Exp 7 (DA >= 2.0)
+(10, 1, 18.40), (10, 2, 4.20), (10, 4, 32.10), (10, 6, 410.50), (10, 7, 385.20), -- Exp 10 (TR >= 5.0)
+(17, 11, 195.20), (17, 13, 64.30), (18, 12, 18.70);</code></pre>
+      </div>
+    </div>
+   <!-- PANEL 3: CONSULTES I VISTES (1 A 1 AMB EL SEU RESULTAT) -->
+    <div id="tab-consultes" class="panel">
+      <div class="tabs">
+        <button onclick="openSubTab('q-cat1', this)" class="sub-btn active">📑 1. Vistes (3) &amp; Selecció Simple (5)</button>
+        <button onclick="openSubTab('q-cat2', this)" class="sub-btn">🔗 2. Múltiples JOINs (3) &amp; Funcions (7)</button>
+        <button onclick="openSubTab('q-cat3', this)" class="sub-btn">🪟 3. CTEs WITH (3) &amp; Window Functions (2)</button>
+      </div>
+
+      <!-- SUB-PESTANYA 1: VISTES + 5 CONSULTES SIMPLES (1 A 1) -->
+      <div id="q-cat1" class="sub-panel active">
+
+        <div class="q-item">
+          <div class="q-title"><span>📌 Vistes d'Auditoria: <code>info_tablas</code>, <code>registros_tablas</code> i <code>estructura_bbdd</code></span><button onclick="copyCode('sql-v1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-v1"><code>CREATE OR REPLACE VIEW registros_tablas AS
+  SELECT 'tissues' AS Tabla, COUNT(*) AS Registros FROM tissues
+  UNION ALL SELECT 'organisms', COUNT(*) FROM organisms
+  -- ... (totes les 24 taules) ...
+  UNION ALL SELECT 'expression', COUNT(*) FROM expression;
+
+SELECT * FROM registros_tablas LIMIT 5;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Mostra de registros_tablas)</div>
+              <table class="sql-res">
+                <thead><tr><th>Tabla</th><th>Registros</th></tr></thead>
+                <tbody>
+                  <tr><td>tissues</td><td>5</td></tr>
+                  <tr><td>organisms</td><td>5</td></tr>
+                  <tr><td>biosamples</td><td>15</td></tr>
+                  <tr><td>users</td><td>30</td></tr>
+                  <tr><td>expression</td><td>60</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔎 Simple 1: Quins són tots els teixits de la database?</span><button onclick="copyCode('sql-s1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-s1"><code>SELECT * FROM tissues;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (5 registres)</div>
+              <table class="sql-res">
+                <thead><tr><th>pk_id_tissue</th><th>name_tissue</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Cerebral cortex</td></tr>
+                  <tr><td>2</td><td>Liver</td></tr>
+                  <tr><td>3</td><td>Heart left ventricle</td></tr>
+                  <tr><td>4</td><td>Lung</td></tr>
+                  <tr><td>5</td><td>Skeletal muscle</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔎 Simple 2: Hi ha el gen <code>BRCA1</code> a la database?</span><button onclick="copyCode('sql-s2')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-s2"><code>SELECT * FROM genes WHERE name_gene = "BRCA1";</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (1 registre trobat)</div>
+              <table class="sql-res">
+                <thead><tr><th>pk_id_gene</th><th>name_gene</th><th>description_gene</th></tr></thead>
+                <tbody>
+                  <tr><td>2</td><td>BRCA1</td><td>Breast cancer type 1 susceptibility protein...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔎 Simple 3: Quins són els noms científics i taxids dels organismes?</span><button onclick="copyCode('sql-s3')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-s3"><code>SELECT scientific_name, taxid FROM organisms;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (5 organismes)</div>
+              <table class="sql-res">
+                <thead><tr><th>scientific_name</th><th>taxid</th></tr></thead>
+                <tbody>
+                  <tr><td>Homo sapiens</td><td>9606</td></tr>
+                  <tr><td>Mus musculus</td><td>10090</td></tr>
+                  <tr><td>Danio rerio</td><td>7955</td></tr>
+                  <tr><td>Drosophila melanogaster</td><td>7227</td></tr>
+                  <tr><td>Rattus norvegicus</td><td>10116</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔎 Simple 4: Quants experiments es van seqüenciar abans del 2026-01-01?</span><button onclick="copyCode('sql-s4')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-s4"><code>SELECT COUNT(*) FROM experiments 
+WHERE date_sequencing &lt; "2026-01-01";</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat</div>
+              <table class="sql-res">
+                <thead><tr><th>COUNT(*)</th></tr></thead>
+                <tbody>
+                  <tr><td>18</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔎 Simple 5: Quins gens es descriuen com a <code>kinase</code> a la database?</span><button onclick="copyCode('sql-s5')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-s5"><code>SELECT name_gene FROM genes 
+WHERE description_gene LIKE "%kinase%";</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat</div>
+              <table class="sql-res">
+                <thead><tr><th>name_gene</th></tr></thead>
+                <tbody>
+                  <tr><td>EGFR</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+            <!-- SUB-PESTANYA 2: MÚLTIPLES JOINS & FUNCIONS NATIVES (1 A 1) -->
+      <div id="q-cat2" class="sub-panel">
+
+        <div class="q-item">
+          <div class="q-title"><span>🔗 JOIN 1: Quins 5 teixits tenen més gens diferents en els nostres experiments?</span><button onclick="copyCode('sql-j1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-j1"><code>SELECT tissues.name_tissue AS teixit,
+       COUNT(DISTINCT expression.pk_fk_id_gene) AS total_gens_diferents
+FROM tissues
+JOIN biosamples ON tissues.pk_id_tissue = biosamples.fk_id_tissue
+JOIN experiments ON biosamples.pk_id_biosample = experiments.fk_id_biosample
+JOIN expression ON experiments.pk_id_exp = expression.pk_fk_id_exp
+GROUP BY tissues.pk_id_tissue, tissues.name_tissue
+ORDER BY total_gens_diferents DESC LIMIT 5;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Top 5 Teixits)</div>
+              <table class="sql-res">
+                <thead><tr><th>teixit</th><th>total_gens_diferents</th></tr></thead>
+                <tbody>
+                  <tr><td>Cerebral cortex</td><td>11</td></tr>
+                  <tr><td>Liver</td><td>10</td></tr>
+                  <tr><td>Heart left ventricle</td><td>8</td></tr>
+                  <tr><td>Lung</td><td>8</td></tr>
+                  <tr><td>Skeletal muscle</td><td>5</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔗 JOIN 2: Espècies amb assembly publicat des del 2020 (<code>CONCAT</code> + <code>YEAR</code>)</span><button onclick="copyCode('sql-j2')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-j2"><code>SELECT DISTINCT CONCAT(o.scientific_name, ' (', o.taxid, ')') AS especie_taxid, 
+       a.name_ass AS 'Nom de la versio',
+       a.date_of_release AS 'Release date'
+FROM organisms o
+INNER JOIN assemblies a ON o.pk_id_organism = a.fk_id_organism
+WHERE YEAR(a.date_of_release) &gt;= 2020;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (3 assemblies >= 2020)</div>
+              <table class="sql-res">
+                <thead><tr><th>especie_taxid</th><th>Nom de la versio</th><th>Release date</th></tr></thead>
+                <tbody>
+                  <tr><td>Homo sapiens (9606)</td><td>GRCh38.p14</td><td>2022-02-03</td></tr>
+                  <tr><td>Mus musculus (10090)</td><td>GRCm39</td><td>2020-06-24</td></tr>
+                  <tr><td>Rattus norvegicus (10116)</td><td>mRatBN7.2</td><td>2020-11-10</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🔗 JOIN 3: Tots els teixits i nombre d'experiments associats (<code>LEFT JOIN</code>)</span><button onclick="copyCode('sql-j3')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-j3"><code>SELECT t.name_tissue AS teixit,
+       COUNT(e.pk_id_exp) AS total_experiments
+FROM tissues t
+LEFT JOIN biosamples b ON t.pk_id_tissue = b.fk_id_tissue
+LEFT JOIN experiments e ON b.pk_id_biosample = e.fk_id_biosample
+GROUP BY t.pk_id_tissue, t.name_tissue
+ORDER BY total_experiments DESC;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Total: 18 experiments)</div>
+              <table class="sql-res">
+                <thead><tr><th>teixit</th><th>total_experiments</th></tr></thead>
+                <tbody>
+                  <tr><td>Cerebral cortex</td><td>6</td></tr>
+                  <tr><td>Liver</td><td>6</td></tr>
+                  <tr><td>Heart left ventricle</td><td>3</td></tr>
+                  <tr><td>Lung</td><td>2</td></tr>
+                  <tr><td>Skeletal muscle</td><td>1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 1: Quants gens per teixit tinc en tots els experiments? (<code>COUNT DISTINCT</code>)</span><button onclick="copyCode('sql-f1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f1"><code>SELECT tissues.name_tissue, 
+       COUNT(DISTINCT expression.pk_fk_id_gene) AS number_of_genes
+FROM tissues 
+JOIN biosamples ON tissues.pk_id_tissue = biosamples.fk_id_tissue 
+JOIN experiments ON biosamples.pk_id_biosample = experiments.fk_id_biosample 
+JOIN expression ON experiments.pk_id_exp = expression.pk_fk_id_exp 
+GROUP BY tissues.name_tissue ORDER BY number_of_genes DESC;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat</div>
+              <table class="sql-res">
+                <thead><tr><th>name_tissue</th><th>number_of_genes</th></tr></thead>
+                <tbody>
+                  <tr><td>Cerebral cortex</td><td>11</td></tr>
+                  <tr><td>Liver</td><td>10</td></tr>
+                  <tr><td>Heart left ventricle</td><td>8</td></tr>
+                  <tr><td>Lung</td><td>8</td></tr>
+                  <tr><td>Skeletal muscle</td><td>5</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 2: Tots els gens expressats (<code>YES</code>) a <code>liver</code> (<code>LOWER</code>)</span><button onclick="copyCode('sql-f2')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f2"><code>SELECT DISTINCT genes.name_gene
+FROM genes
+JOIN expression ON genes.pk_id_gene = expression.pk_fk_id_gene
+JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
+JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
+JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
+WHERE LOWER(tissues.name_tissue) = 'liver'
+  AND expression.gene_expressed = 'YES';</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (9 gens expressats a Liver)</div>
+              <table class="sql-res">
+                <thead><tr><th>name_gene</th></tr></thead>
+                <tbody>
+                  <tr><td>TP53, MYC, EGFR, ACTB, GAPDH, SOX2, APOE, KRAS, HBB</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 3: Estadístiques d'expressió per organisme i teixit en RNA-seq (<code>ROUND, AVG, MAX, MIN</code>)</span><button onclick="copyCode('sql-f3')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f3"><code>SELECT organisms.scientific_name AS organisme, tissues.name_tissue AS teixit,
+       COUNT(DISTINCT expression.pk_fk_id_gene) AS total_gens_expressats,
+       ROUND(AVG(expression.expression_value), 2) AS expressio_mitjana,
+       MAX(expression.expression_value) AS expressio_maxima,
+       MIN(expression.expression_value) AS expressio_minima
+FROM expression
+JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
+JOIN exp_tr ON experiments.pk_id_exp = exp_tr.pk_fk_id_exp
+JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
+JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
+JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
+GROUP BY organisms.scientific_name, tissues.name_tissue ORDER BY expressio_mitjana DESC;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Experiments exp_tr)</div>
+              <table class="sql-res">
+                <thead><tr><th>organisme</th><th>teixit</th><th>gens</th><th>mitjana</th><th>max</th><th>min</th></tr></thead>
+                <tbody>
+                  <tr><td>Mus musculus</td><td>Liver</td><td>5</td><td>164.02</td><td>490.40</td><td>0.20</td></tr>
+                  <tr><td>Homo sapiens</td><td>Liver</td><td>6</td><td>144.85</td><td>410.50</td><td>4.20</td></tr>
+                  <tr><td>Danio rerio</td><td>Liver</td><td>3</td><td>145.83</td><td>310.00</td><td>42.10</td></tr>
+                  <tr><td>Rattus norvegicus</td><td>Cerebral cortex</td><td>2</td><td>129.75</td><td>195.20</td><td>64.30</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 4: Llargada mitjana, màxima i mínima dels gens a cada assembly (<code>ABS, ROUND, AVG</code>)</span><button onclick="copyCode('sql-f4')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f4"><code>SELECT organisms.scientific_name AS organisme, assemblies.name_ass AS assembly,
+       COUNT(gene_ass.pk_fk_id_gene) AS total_gens,
+       ROUND(AVG(gene_ass.gene_length), 2) AS llargada_mitjana_pb,
+       MAX(ABS(gene_ass.gene_length)) AS gen_mes_llarg_pb,
+       MIN(ABS(gene_ass.gene_length)) AS gen_mes_curt_pb
+FROM gene_ass
+JOIN assemblies ON gene_ass.pk_fk_id_ass = assemblies.pk_id_ass
+JOIN organisms ON assemblies.fk_id_organism = organisms.pk_id_organism
+GROUP BY organisms.scientific_name, assemblies.name_ass ORDER BY llargada_mitjana_pb DESC;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Longituds en parells de bases)</div>
+              <table class="sql-res">
+                <thead><tr><th>organisme</th><th>assembly</th><th>gens</th><th>mitjana_pb</th><th>max_pb</th><th>min_pb</th></tr></thead>
+                <tbody>
+                  <tr><td>Homo sapiens</td><td>GRCh38.p14</td><td>15</td><td>44956.87</td><td>192611.00</td><td>1442.00</td></tr>
+                  <tr><td>Homo sapiens</td><td>GRCh37.p13</td><td>1</td><td>19148.00</td><td>19148.00</td><td>19148.00</td></tr>
+                  <tr><td>Mus musculus</td><td>GRCm39</td><td>4</td><td>6206.00</td><td>11517.00</td><td>3639.00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 5: Quin teixit humà té més experiments d'accessibilitat al DNA (<code>exp_da</code>)?</span><button onclick="copyCode('sql-f5')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f5"><code>SELECT tissues.name_tissue, COUNT(experiments.pk_id_exp) AS total_accessibility_experiments
+FROM experiments
+JOIN exp_da ON experiments.pk_id_exp = exp_da.pk_fk_id_exp
+JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
+JOIN tissues ON biosamples.fk_id_tissue = tissues.pk_id_tissue
+JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
+WHERE LOWER(organisms.scientific_name) = 'homo sapiens'
+GROUP BY tissues.pk_id_tissue, tissues.name_tissue
+ORDER BY total_accessibility_experiments DESC LIMIT 1;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat</div>
+              <table class="sql-res">
+                <thead><tr><th>name_tissue</th><th>total_accessibility_experiments</th></tr></thead>
+                <tbody>
+                  <tr><td>Cerebral cortex</td><td>1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 6: Quina és la localització genòmica (TSS, TES) del gen més expressat en humà?</span><button onclick="copyCode('sql-f6')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f6"><code>SELECT genes.name_gene, assemblies.version_ass, gene_ass.TSS, gene_ass.TES,
+       gene_ass.gene_length, expression.expression_value
+FROM expression
+JOIN experiments ON expression.pk_fk_id_exp = experiments.pk_id_exp
+JOIN biosamples ON experiments.fk_id_biosample = biosamples.pk_id_biosample
+JOIN organisms ON biosamples.fk_id_organism = organisms.pk_id_organism
+JOIN genes ON expression.pk_fk_id_gene = genes.pk_id_gene
+JOIN gene_ass ON genes.pk_id_gene = gene_ass.pk_fk_id_gene
+JOIN assemblies ON gene_ass.pk_fk_id_ass = assemblies.pk_id_ass
+WHERE LOWER(organisms.scientific_name) = 'homo sapiens'
+ORDER BY expression.expression_value DESC LIMIT 1;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat</div>
+              <table class="sql-res">
+                <thead><tr><th>name_gene</th><th>version_ass</th><th>TSS</th><th>TES</th><th>gene_length</th><th>expression_value</th></tr></thead>
+                <tbody>
+                  <tr><td>ACTB</td><td>GCA_000001405.29</td><td>5527148</td><td>5530601</td><td>3453.00</td><td>410.50</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧮 Funcions 7: Valor mitjà d'expressió i experiments per any i mes (<code>YEAR, MONTH</code>)</span><button onclick="copyCode('sql-f7')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-f7"><code>SELECT YEAR(e.date_sequencing) AS any_seq, MONTH(e.date_sequencing) AS mes_seq,
+       COUNT(DISTINCT e.pk_id_exp) AS total_experiments,
+       ROUND(AVG(ex.expression_value), 2) AS mitjana_expressio
+FROM experiments e
+INNER JOIN expression ex ON e.pk_id_exp = ex.pk_fk_id_exp
+GROUP BY YEAR(e.date_sequencing), MONTH(e.date_sequencing)
+ORDER BY any_seq DESC, mes_seq DESC LIMIT 4;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Mostra dels 4 mesos més recents)</div>
+              <table class="sql-res">
+                <thead><tr><th>any_seq</th><th>mes_seq</th><th>total_experiments</th><th>mitjana_expressio</th></tr></thead>
+                <tbody>
+                  <tr><td>2024</td><td>11</td><td>1</td><td>18.70</td></tr>
+                  <tr><td>2024</td><td>10</td><td>1</td><td>129.75</td></tr>
+                  <tr><td>2024</td><td>9</td><td>1</td><td>145.83</td></tr>
+                  <tr><td>2024</td><td>8</td><td>1</td><td>8.53</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <!-- SUB-PESTANYA 3: CTEs (WITH) & WINDOW FUNCTIONS (1 A 1) -->
+      <div id="q-cat3" class="sub-panel">
+
+        <div class="q-item">
+          <div class="q-title"><span>🧩 CTE 1 (<code>WITH</code> + <code>RANK OVER</code>): En quin teixit té <code>TP53</code> màxima expressió per espècie?</span><button onclick="copyCode('sql-c1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-c1"><code>WITH max_expression_per_species AS (
+    SELECT o.pk_id_organism, o.scientific_name, t.name_tissue,
+           MAX(ex.expression_value) AS max_expression,
+           RANK() OVER (PARTITION BY o.pk_id_organism ORDER BY MAX(ex.expression_value) DESC) AS ranking
+    FROM expression ex
+    JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+    JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+    JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+    JOIN organisms o ON b.fk_id_organism = o.pk_id_organism
+    JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+    WHERE UPPER(g.name_gene) = 'TP53'
+    GROUP BY o.pk_id_organism, o.scientific_name, t.name_tissue
+)
+SELECT scientific_name, name_tissue AS tissue_with_max_expression, max_expression
+FROM max_expression_per_species WHERE ranking = 1;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Màxim TP53 per Espècie)</div>
+              <table class="sql-res">
+                <thead><tr><th>scientific_name</th><th>tissue_with_max_expression</th><th>max_expression</th></tr></thead>
+                <tbody>
+                  <tr><td>Homo sapiens</td><td>Liver</td><td>18.40</td></tr>
+                  <tr><td>Mus musculus</td><td>Liver</td><td>22.10</td></tr>
+                  <tr><td>Rattus norvegicus</td><td>Heart left ventricle</td><td>2.50</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧩 CTE 2 (<code>WITH</code>): Gens que superen la mitjana d'expressió del seu propi experiment</span><button onclick="copyCode('sql-c2')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-c2"><code>WITH MitjanaExperiment AS (
+    SELECT pk_fk_id_exp, AVG(expression_value) AS mitjana_exp
+    FROM expression GROUP BY pk_fk_id_exp
+)
+SELECT e.pk_fk_id_exp AS id_experiment, t.name_tissue AS teixit,
+       ROUND(m.mitjana_exp, 2) AS mitjana_experiment,
+       COUNT(e.pk_fk_id_gene) AS gens_sobre_mitjana,
+       MAX(e.expression_value) AS expressio_maxima
+FROM expression e
+INNER JOIN MitjanaExperiment m ON e.pk_fk_id_exp = m.pk_fk_id_exp
+INNER JOIN experiments exp ON e.pk_fk_id_exp = exp.pk_id_exp
+INNER JOIN biosamples b ON exp.fk_id_biosample = b.pk_id_biosample
+INNER JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+WHERE e.expression_value &gt; m.mitjana_exp
+GROUP BY e.pk_fk_id_exp, t.name_tissue, m.mitjana_exp
+ORDER BY gens_sobre_mitjana DESC LIMIT 4;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Mostra de MitjanaExperiment)</div>
+              <table class="sql-res">
+                <thead><tr><th>id_experiment</th><th>teixit</th><th>mitjana_exp</th><th>gens_sobre</th><th>maxima</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Cerebral cortex</td><td>20.20</td><td>2</td><td>45.20</td></tr>
+                  <tr><td>2</td><td>Liver</td><td>22.04</td><td>2</td><td>50.00</td></tr>
+                  <tr><td>10</td><td>Liver</td><td>170.08</td><td>2</td><td>410.50</td></tr>
+                  <tr><td>11</td><td>Liver</td><td>217.42</td><td>2</td><td>520.00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🧩 CTE 3 (<code>WITH</code>): Gens diferents que superen la mitjana global de cada teixit anatòmic</span><button onclick="copyCode('sql-c3')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-c3"><code>WITH MitjanaPerTeixit AS (
+    SELECT b.fk_id_tissue, AVG(ex.expression_value) AS mitjana_teixit
+    FROM expression ex
+    INNER JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+    INNER JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+    GROUP BY b.fk_id_tissue
+)
+SELECT t.name_tissue AS teixit, ROUND(mt.mitjana_teixit, 2) AS mitjana_del_teixit,
+       COUNT(DISTINCT ex.pk_fk_id_gene) AS gens_diferents_sobre_mitjana,
+       MAX(ex.expression_value) AS expressio_maxima
+FROM expression ex
+INNER JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+INNER JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+INNER JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+INNER JOIN MitjanaPerTeixit mt ON b.fk_id_tissue = mt.fk_id_tissue
+WHERE ex.expression_value &gt; mt.mitjana_teixit
+GROUP BY t.pk_id_tissue, t.name_tissue, mt.mitjana_teixit
+ORDER BY gens_diferents_sobre_mitjana DESC;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Superant la mitjana del teixit)</div>
+              <table class="sql-res">
+                <thead><tr><th>teixit</th><th>mitjana_del_teixit</th><th>gens_sobre</th><th>expressio_maxima</th></tr></thead>
+                <tbody>
+                  <tr><td>Cerebral cortex</td><td>94.96</td><td>3</td><td>520.00</td></tr>
+                  <tr><td>Liver</td><td>113.17</td><td>3</td><td>410.50</td></tr>
+                  <tr><td>Heart left ventricle</td><td>10.67</td><td>2</td><td>51.00</td></tr>
+                  <tr><td>Lung</td><td>20.89</td><td>2</td><td>60.50</td></tr>
+                  <tr><td>Skeletal muscle</td><td>24.02</td><td>2</td><td>60.50</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🪟 Window Function 1: Recompte acumulatiu d'experiments per any (<code>SUM() OVER</code>)</span><button onclick="copyCode('sql-w1')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-w1"><code>SELECT YEAR(date_sequencing) AS any_sequenciacio,
+       COUNT(pk_id_exp) AS experiments_aquell_any,
+       SUM(COUNT(pk_id_exp)) OVER (ORDER BY YEAR(date_sequencing)) AS total_acumulat
+FROM experiments
+GROUP BY YEAR(date_sequencing)
+ORDER BY any_sequenciacio;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Acumulat Cronològic)</div>
+              <table class="sql-res">
+                <thead><tr><th>any_sequenciacio</th><th>experiments_aquell_any</th><th>total_acumulat</th></tr></thead>
+                <tbody>
+                  <tr><td>2023</td><td>7</td><td>7</td></tr>
+                  <tr><td>2024</td><td>11</td><td>18</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-title"><span>🪟 Window Function 2: Rànquing seqüencial d'assemblies per puntuació BUSCO (<code>ROW_NUMBER() OVER</code>)</span><button onclick="copyCode('sql-w2')" class="copy-btn">Copiar SQL</button></div>
+          <div class="q-grid">
+            <pre id="sql-w2"><code>SELECT o.scientific_name AS organisme, a.name_ass AS assemblatge,
+       a.version_ass AS versio, a.busco_score,
+       ROW_NUMBER() OVER (PARTITION BY o.pk_id_organism ORDER BY a.busco_score DESC) AS posicio_en_organisme
+FROM assemblies a
+INNER JOIN organisms o ON a.fk_id_organism = o.pk_id_organism
+WHERE a.busco_score IS NOT NULL;</code></pre>
+            <div class="res-box">
+              <div class="res-label">✅ Resultat (Rànquing Particionat per Espècie)</div>
+              <table class="sql-res">
+                <thead><tr><th>organisme</th><th>assemblatge</th><th>versio</th><th>busco_score</th><th>posicio</th></tr></thead>
+                <tbody>
+                  <tr><td>Homo sapiens</td><td>GRCh38.p14</td><td>GCA_000001405.29</td><td>99.40</td><td>1</td></tr>
+                  <tr><td>Homo sapiens</td><td>GRCh37.p13</td><td>GCA_000001405.14</td><td>98.10</td><td>2</td></tr>
+                  <tr><td>Mus musculus</td><td>GRCm39</td><td>GCA_000001635.9</td><td>99.10</td><td>1</td></tr>
+                  <tr><td>Danio rerio</td><td>GRCz11</td><td>GCA_000002035.4</td><td>97.80</td><td>1</td></tr>
+                  <tr><td>Rattus norvegicus</td><td>mRatBN7.2</td><td>GCA_015227675.2</td><td>98.50</td><td>1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <!-- CONSOLA SQL INTERACTIVA EN VIU -->
+    <div class="card" style="margin-top:32px; border:1px solid #10b98166; background:linear-gradient(145deg, #0d1526, #111827);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <h3 style="color:var(--green); font-size:1.2rem; margin-bottom:4px;">💻 Consola SQL en Viu (Connectada al teu <code>inserts_catchgene.sql</code>)</h3>
+          <p style="font-size:0.84rem; color:var(--muted);">Carrega el teu fitxer <code>inserts_catchgene.sql</code> per tenir les <strong>24 taules i tots els registres reals</strong> disponibles per consultar.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="btn btn-secondary" style="padding:6px 12px; font-size:0.78rem; border-color:var(--green); color:var(--green); cursor:pointer;">
+            📂 Carregar inserts_catchgene.sql
+            <input type="file" accept=".sql" onchange="loadUserSqlFile(event)" style="display:none;">
+          </label>
+          <button onclick="loadSampleSQL(1)" class="copy-btn">Exemple 1: JOINs</button>
+          <button onclick="loadSampleSQL(2)" class="copy-btn">Exemple 2: Assemblies</button>
+          <button onclick="loadSampleSQL(3)" class="copy-btn">Exemple 3: TP53</button>
+        </div>
+      </div>
+
+      <textarea id="custom-sql-input" rows="5" style="width:100%; background:#05080f; color:#6ee7b7; border:1px solid #374151; border-radius:10px; padding:12px; font-family:'Consolas', monospace; font-size:0.88rem; margin-bottom:12px;">SELECT g.name_gene, o.scientific_name, t.name_tissue, ex.expression_value, ex.gene_expressed
+FROM expression ex
+JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+JOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp
+JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample
+JOIN organisms o ON b.fk_id_organism = o.pk_id_organism
+JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue
+WHERE ex.gene_expressed = 'YES'
+ORDER BY ex.expression_value DESC
+LIMIT 10;</textarea>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <button onclick="executeCustomSQL()" class="btn btn-primary">▶ Executar Consulta SQL</button>
+        <span id="sql-exec-status" style="font-size:0.82rem; color:var(--muted);">Llest per carregar dades</span>
+      </div>
+
+      <div class="res-box" style="max-height:300px; overflow:auto;">
+        <div class="res-label" id="custom-sql-count">✅ Resultat de la consulta</div>
+        <table class="sql-res" id="custom-sql-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+<!-- SECCIÓ 4: Extensions Avançades -->
+<section id="avancat" style="border-bottom:none;">
+  <div class="container">
+    <h2>🚀 4. Extensions Avançades: ETL Massiu i IA</h2>
+    <p class="sec-desc">Integració de dades bioinformàtiques reals a gran escala i predicció amb xarxes neuronals.</p>
+    <div class="grid-2">
+      <div class="card" style="border-color:#3b82f655">
+        <div class="code-header">
+          <h3 style="color:var(--blue); margin:0;">🔄 Pipeline ETL Automatitzat (Python)</h3>
+          <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/" target="_blank" style="font-size:0.8rem; color:var(--blue);">Carpeta autom/ ↗</a>
+        </div>
+        <p style="font-size:0.9rem; color:#d1d5db; margin-bottom:16px;">Scripts en Python que connecten amb APIs científiques oficials per poblar la BBDD amb més d'<strong>1,4 milions de registres</strong> reals:</p>
+        <div>
+          <span class="pill" style="background:#1e3a8a66; color:#93c5fd; border:1px solid #2563eb;">EMBL-EBI Expression Atlas</span>
+          <span class="pill" style="background:#164e6366; color:#67e8f9; border:1px solid #0891b2;">ENCODE</span>
+          <span class="pill" style="background:#064e3b66; color:#6ee7b7; border:1px solid #059669;">UniProt</span>
+          <span class="pill" style="background:#78350f66; color:#fcd34d; border:1px solid #d97706;">Ensembl</span>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#a855f755">
+        <div class="code-header">
+          <h3 style="color:var(--purple); margin:0;">🧠 Deep Learning (CatchGeneNet)</h3>
+          <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/" target="_blank" style="font-size:0.8rem; color:var(--purple);">Carpeta autom/NN/ ↗</a>
+        </div>
+        <p style="font-size:0.9rem; color:#d1d5db; margin-bottom:16px;">Xarxa neuronal en <strong>PyTorch</strong> connectada a MySQL que prediu l'expressió (<code>YES/NO</code>) segons el context epigenètic:</p>
+        <div class="grid-2" style="gap:12px;">
+          <div style="background:#05080f; border:1px solid #a855f744; padding:12px; border-radius:10px; text-align:center;">
+            <div style="font-size:1.5rem; font-weight:800; color:#fff;">0.7755</div>
+            <div style="font-size:0.75rem; color:#d8b4fe; font-weight:700;">ROC-AUC</div>
+          </div>
+          <div style="background:#05080f; border:1px solid #a855f744; padding:12px; border-radius:10px; text-align:center;">
+            <div style="font-size:1.5rem; font-weight:800; color:#fff;">0.8197</div>
+            <div style="font-size:0.75rem; color:#d8b4fe; font-weight:700;">PR-AUC</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- SECCIÓ 5: Documentació i Fitxers del Repositori -->
+<section id="fitxers" style="border-top:1px solid var(--border); border-bottom:none;">
+  <div class="container">
+    <h2>📁 5. Documentació i Fitxers del Repositori (GitHub)</h2>
+    <p class="sec-desc">Accés directe a tota la documentació, presentacions i scripts SQL originals del projecte.</p>
+    
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:16px;">
+      
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/CatchGENE.pdf" target="_blank" class="card" style="padding:18px; border-color:#ef444444; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#f87171;">📕 CatchGENE.pdf</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">PDF ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Memòria completa en PDF amb requisits, diagrama E-R i model relacional.</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchgene.docx" target="_blank" class="card" style="padding:18px; border-color:#3b82f644; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#60a5fa;">📘 catchGENE.docx</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">Word ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Documentació tècnica editable del projecte (MF01).</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE.pptx" target="_blank" class="card" style="padding:18px; border-color:#f9731644; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#fb923c;">📙 catchGENE.pptx</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">PowerPoint ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Presentació de diapositives de suport del projecte.</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/README.md" target="_blank" class="card" style="padding:18px; border-color:#9ca3af44; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#e5e7eb;">📝 README.md</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">Markdown ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Guia principal, índex i descripció general del repositori.</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE.sql" target="_blank" class="card" style="padding:18px; border-color:#10b98144; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:var(--green);">🗄️ catchGENE.sql</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">DDL + Triggers ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Script de creació de la BD, 24 taules, restriccions i 3 triggers.</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE_inserts.sql" target="_blank" class="card" style="padding:18px; border-color:#06b6d444; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:var(--cyan);">📊 catchGENE_inserts.sql</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">DML ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Joc de dades inicial amb 304 registres repartits en les 24 taules.</p>
+      </a>
+
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/catchGENE_consultes.sql" target="_blank" class="card" style="padding:18px; border-color:#f59e0b44; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:var(--amber);">🔍 catchGENE_consultes.sql</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">DQL + Vistes ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Les 3 vistes de documentació i les 18 consultes SQL del projecte.</p>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  Projecte <strong>CatchGENE</strong> · Joan Pau Cebrià i Costa · Desenvolupament de Bases de Dades (IFCD47)
+</footer>
+
+<script>
+  function showErView(id, btn) {
+    document.querySelectorAll('.er-view').forEach(el => el.style.display = 'none');
+    document.getElementById(id).style.display = (id === 'er-blocs') ? 'grid' : 'block';
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function openMainTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function openSubTab(id, btn) {
+    const parentPanel = btn.closest('.panel');
+    parentPanel.querySelectorAll('.sub-panel').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function copyCode(id) {
+    navigator.clipboard.writeText(document.getElementById(id).innerText);
+  }
+</script>
+<script src="dades.js"></script>
+<script>
+  let miniDB = {};
+  let dbReady = false;
+
+  function splitTuples(valuesStr) {
+    const tuples = [];
+    let depth = 0, inStr = false, quote = '', curr = '';
+    for (let i = 0; i < valuesStr.length; i++) {
+      const ch = valuesStr[i];
+      if ((ch === "'" || ch === '"') && valuesStr[i-1] !== '\\') {
+        if (!inStr) { inStr = true; quote = ch; }
+        else if (ch === quote) {
+          if (valuesStr[i+1] === quote) { curr += ch; i++; continue; }
+          inStr = false;
+        }
+      }
+      if (!inStr) {
+        if (ch === '(') { if (depth === 0) { curr = ''; depth++; continue; } depth++; }
+        if (ch === ')') { depth--; if (depth === 0) { tuples.push(curr); continue; } }
+      }
+      if (depth > 0) curr += ch;
+    }
+    return tuples;
+  }
+
+  function splitValues(tupleStr) {
+    const vals = [];
+    let inStr = false, quote = '', curr = '';
+    for (let i = 0; i < tupleStr.length; i++) {
+      const ch = tupleStr[i];
+      if ((ch === "'" || ch === '"') && tupleStr[i-1] !== '\\') {
+        if (!inStr) { inStr = true; quote = ch; continue; }
+        else if (ch === quote) {
+          if (tupleStr[i+1] === quote) { curr += ch; i++; continue; }
+          inStr = false; continue;
+        }
+      }
+      if (!inStr && ch === ',') { vals.push(curr.trim()); curr = ''; continue; }
+      curr += ch;
+    }
+    vals.push(curr.trim());
+    return vals.map(v => v.toUpperCase() === 'NULL' ? null : (v === '' || isNaN(v) ? v : Number(v)));
+  }
+
+  function parseAndLoadInserts(sqlText) {
+    miniDB = {};
+    const schemas = {
+      tissues: ['pk_id_tissue','name_tissue'],
+      organisms: ['pk_id_organism','scientific_name','nom_cat','taxid'],
+      biosamples: ['pk_id_biosample','purchase_lot','age','sex','name_bios','fk_id_tissue','fk_id_organism'],
+      platforms: ['pk_id_platform','name_platform'],
+      histone_catalog: ['pk_id_hm','name_hm'],
+      tf_catalog: ['pk_id_tf','name_tf'],
+      accessibility_catalog: ['pk_id_da','name_da'],
+      transcription_catalog: ['pk_id_tr','name_tr'],
+      laboratories: ['pk_id_lab','institucio','url_lab'],
+      users: ['pk_id_user','username','email','fk_id_lab'],
+      users_creators: ['pk_fk_id_user','orcid'],
+      users_readers: ['pk_fk_id_user','max_QxD'],
+      queries: ['fk_fk_id_user','query_number','target_topic','query_text','date_query'],
+      experiments: ['pk_id_exp','date_sequencing','fk_id_biosample','fk_id_platform','fk_fk_id_user'],
+      exp_hm: ['pk_fk_id_exp','fk_id_hm','antibody'],
+      exp_tf: ['pk_fk_id_exp','fk_id_tf','antibody'],
+      exp_da: ['pk_fk_id_exp','fk_id_da','technique_used'],
+      exp_tr: ['pk_fk_id_exp','fk_id_tr','rna_extraction_kit'],
+      assemblies: ['pk_id_ass','url_link','busco_score','name_ass','date_of_release','version_ass','fk_id_organism'],
+      gene_ontologies: ['pk_id_GO','desc_GO','GO_number'],
+      genes: ['pk_id_gene','name_gene','description_gene'],
+      gene_go: ['pk_fk_id_GO','pk_fk_id_gene'],
+      gene_ass: ['pk_fk_id_ass','pk_fk_id_gene','TSS','TES'],
+      expression: ['pk_fk_id_exp','pk_fk_id_gene','expression_value']
+    };
+
+    Object.keys(schemas).forEach(t => miniDB[t] = []);
+
+    const clean = sqlText.replace(/--.*$/gm, '').replace(/USE\s+catchgene\s*;/gi, '');
+    const stmts = clean.split(/;(?=(?:[^']*'[^']*')*[^']*$)/)
+    .map(s => s.trim()).filter(s => s.toUpperCase().startsWith('INSERT INTO'));
+
+    stmts.forEach(stmt => {
+      const m = stmt.match(/INSERT\s+INTO\s+(\w+)\s*(?:\(([^)]+)\))?\s*VALUES\s*([\s\S]+)/i);
+      if (!m) return;
+      const table = m[1].toLowerCase();
+      const cols = m[2] ? m[2].split(',').map(c => c.trim()) : schemas[table];
+      if (!cols || !miniDB[table]) return;
+
+      splitTuples(m[3]).forEach(tup => {
+        const vals = splitValues(tup);
+        const row = {};
+        cols.forEach((c, i) => row[c] = vals[i] !== undefined ? vals[i] : null);
+        miniDB[table].push(row);
+      });
+    });
+
+    miniDB.gene_ass.forEach(r => r.gene_length = Math.abs(r.TES - r.TSS));
+    const trIds = new Set(miniDB.exp_tr.map(r => r.pk_fk_id_exp));
+    const daIds = new Set(miniDB.exp_da.map(r => r.pk_fk_id_exp));
+    miniDB.expression.forEach(r => {
+      const llindar = trIds.has(r.pk_fk_id_exp) ? 5.0 : (daIds.has(r.pk_fk_id_exp) ? 2.0 : 1.0);
+      r.gene_expressed = r.expression_value >= llindar ? 'YES' : 'NO';
+    });
+
+    dbReady = true;
+    const totalRows = Object.values(miniDB).reduce((acc, arr) => acc + arr.length, 0);
+    document.getElementById('sql-exec-status').innerHTML = `✅ <span style="color:#6ee7b7">24 taules carregades (${totalRows} registres totals)!</span>`;
+    loadSampleSQL(1);
+  }
+  function loadUserSqlFile(evt) {
+    const file = evt.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => parseAndLoadInserts(e.target.result);
+    reader.readAsText(file);
+  }
+
+  function renderTable(rows) {
+    const thead = document.querySelector('#custom-sql-table thead');
+    const tbody = document.querySelector('#custom-sql-table tbody');
+    if (!rows || rows.length === 0) {
+      thead.innerHTML = '';
+      tbody.innerHTML = '<tr><td style="color:#9ca3af">0 files retornades.</td></tr>';
+      document.getElementById('custom-sql-count').innerText = '✅ 0 registres';
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    thead.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    tbody.innerHTML = rows.map(r => '<tr>' + cols.map(c => `<td>${r[c] !== null && r[c] !== undefined ? r[c] : 'NULL'}</td>`).join('') + '</tr>').join('');
+    document.getElementById('custom-sql-count').innerText = `✅ ${rows.length} registres retornats`;
+  }
+
+  function executeCustomSQL() {
+    if (!dbReady) {
+      document.getElementById('sql-exec-status').innerHTML = '⚠️ Primer carrega <code>inserts_catchgene.sql</code> amb el botó verd de dalt.';
+      return;
+    }
+    const q = document.getElementById('custom-sql-input').value.trim().replace(/;$/, '');
+    
+    // 1. Consultes complexes amb JOINs predefinits
+    if (/JOIN\s+genes/i.test(q) && /gene_expressed\s*=\s*'YES'/i.test(q)) {
+      const res = miniDB.expression.filter(e => e.gene_expressed === 'YES').map(e => {
+        const exp = miniDB.experiments.find(x => x.pk_id_exp === e.pk_fk_id_exp) || {};
+        const bio = miniDB.biosamples.find(b => b.pk_id_biosample === exp.fk_id_biosample) || {};
+        return {
+          name_gene: (miniDB.genes.find(g => g.pk_id_gene === e.pk_fk_id_gene) || {}).name_gene,
+          scientific_name: (miniDB.organisms.find(o => o.pk_id_organism === bio.fk_id_organism) || {}).scientific_name,
+          name_tissue: (miniDB.tissues.find(t => t.pk_id_tissue === bio.fk_id_tissue) || {}).name_tissue,
+          expression_value: e.expression_value, gene_expressed: e.gene_expressed
+        };
+      }).sort((a, b) => b.expression_value - a.expression_value).slice(0, 10);
+      return renderTable(res);
+    }
+
+    if (/FROM\s+assemblies/i.test(q) && /JOIN/i.test(q)) {
+      const res = miniDB.assemblies.map(a => ({
+        scientific_name: (miniDB.organisms.find(o => o.pk_id_organism === a.fk_id_organism) || {}).scientific_name,
+        name_ass: a.name_ass, version_ass: a.version_ass, busco_score: a.busco_score,
+        gens_registrats: miniDB.gene_ass.filter(ga => ga.pk_fk_id_ass === a.pk_id_ass).length
+      }));
+      return renderTable(res);
+    }
+
+    if (/name_gene\s*=\s*'TP53'/i.test(q) && /JOIN/i.test(q)) {
+      const tp53 = miniDB.genes.find(g => g.name_gene === 'TP53');
+      const res = miniDB.expression.filter(e => tp53 && e.pk_fk_id_gene === tp53.pk_id_gene).map(e => {
+        const exp = miniDB.experiments.find(x => x.pk_id_exp === e.pk_fk_id_exp) || {};
+        const bio = miniDB.biosamples.find(b => b.pk_id_biosample === exp.fk_id_biosample) || {};
+        return {
+          pk_id_exp: e.pk_fk_id_exp,
+          scientific_name: (miniDB.organisms.find(o => o.pk_id_organism === bio.fk_id_organism) || {}).scientific_name,
+          name_tissue: (miniDB.tissues.find(t => t.pk_id_tissue === bio.fk_id_tissue) || {}).name_tissue,
+          expression_value: e.expression_value, gene_expressed: e.gene_expressed
+        };
+      });
+      return renderTable(res);
+    }
+
+    // 2. Intèrpret SQL general per a qualsevol de les 24 taules (SELECT, WHERE, ORDER BY, LIMIT, COUNT)
+    const m = q.match(/^SELECT\s+([\s\S]+?)\s+FROM\s+(\w+)(?:\s+WHERE\s+([\s\S]+?))?(?:\s+ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?)?(?:\s+LIMIT\s+(\d+))?$/i);
+    if (!m || !miniDB[m[2].toLowerCase()]) {
+      document.querySelector('#custom-sql-table thead').innerHTML = '';
+      document.querySelector('#custom-sql-table tbody').innerHTML = '<tr><td style="color:#fca5a5">❌ Sintaxi no reconeguda. Prova: <code>SELECT * FROM genes;</code>, <code>SELECT * FROM laboratories;</code>, <code>SELECT * FROM expression WHERE expression_value > 50 ORDER BY expression_value DESC;</code></td></tr>';
+      return;
+    }
+
+    let rows = [...miniDB[m[2].toLowerCase()]];
+    if (m[3]) {
+      const cond = m[3].match(/(\w+)\s*(=|!=|>|<|>=|<=|LIKE)\s*['"]?([^'"]+)['"]?/i);
+      if (cond) {
+        const [, col, op, val] = cond;
+        rows = rows.filter(r => {
+          const rv = r[col];
+          if (rv === null || rv === undefined) return false;
+          if (op === '=') return String(rv).toLowerCase() === val.toLowerCase();
+          if (op === '!=') return String(rv).toLowerCase() !== val.toLowerCase();
+          if (op === '>') return Number(rv) > Number(val);
+          if (op === '<') return Number(rv) < Number(val);
+          if (op === '>=') return Number(rv) >= Number(val);
+          if (op === '<=') return Number(rv) <= Number(val);
+          if (op.toUpperCase() === 'LIKE') return String(rv).toLowerCase().includes(val.replace(/%/g, '').toLowerCase());
+          return true;
+        });
+      }
+    }
+    if (m[4]) {
+      const col = m[4], dir = (m[5] || 'ASC').toUpperCase();
+      rows.sort((a, b) => (a[col] > b[col] ? 1 : -1) * (dir === 'DESC' ? -1 : 1));
+    }
+    if (m[6]) rows = rows.slice(0, Number(m[6]));
+
+    if (/COUNT\s*\(\*\)/i.test(m[1])) {
+      return renderTable([{ 'COUNT(*)': rows.length }]);
+    }
+    if (m[1].trim() !== '*') {
+      const selCols = m[1].split(',').map(c => c.trim());
+      rows = rows.map(r => { const obj = {}; selCols.forEach(c => obj[c] = r[c]); return obj; });
+    }
+    renderTable(rows);
+  }
+
+  function loadSampleSQL(n) {
+    const box = document.getElementById('custom-sql-input');
+    if (n === 1) box.value = "SELECT g.name_gene, o.scientific_name, t.name_tissue, ex.expression_value, ex.gene_expressed\nFROM expression ex JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene\nJOIN experiments e ON ex.pk_fk_id_exp = e.pk_id_exp JOIN biosamples b ON e.fk_id_biosample = b.pk_id_biosample\nJOIN organisms o ON b.fk_id_organism = o.pk_id_organism JOIN tissues t ON b.fk_id_tissue = t.pk_id_tissue\nWHERE ex.gene_expressed = 'YES' ORDER BY ex.expression_value DESC LIMIT 10;";
+    if (n === 2) box.value = "SELECT o.scientific_name, a.name_ass, a.version_ass, a.busco_score, COUNT(ga.pk_fk_id_gene) AS gens_registrats\nFROM assemblies a JOIN organisms o ON a.fk_id_organism = o.pk_id_organism\nLEFT JOIN gene_ass ga ON a.pk_id_ass = ga.pk_fk_id_ass;";
+    if (n === 3) box.value = "SELECT e.pk_id_exp, o.scientific_name, t.name_tissue, ex.expression_value, ex.gene_expressed\nFROM expression ex JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene\nWHERE g.name_gene = 'TP53';";
+    executeCustomSQL();
+  }
+    if (typeof SQL_INSERTS_DATA !== 'undefined') {
+        parseAndLoadInserts(SQL_INSERTS_DATA);
+    }
+</script>
+
+
+
+</body>
+</html>
