@@ -1,9 +1,7 @@
 use jardineria;
 DROP FUNCTION IF EXISTS total_renglon;
 DROP FUNCTION IF EXISTS numero_productos_gama;
-DROP FUNCTION IF EXISTS nombre_resumido;
-DROP FUNCTION IF EXISTS fx_bonos_mes;
-DROP FUNCTION IF EXISTS total_renglon;
+
 
 
 DELIMITER $$
@@ -60,6 +58,8 @@ SELECT p.pk_producto,
 -- Ejercicio 15. Funciones y Stored Procedures
 -- Usando la Base de Datos nomina:
 use nomina;
+DROP FUNCTION IF EXISTS nombre_resumido;
+DROP FUNCTION IF EXISTS fx_bonos_mes;
 
 -- Ejercicio 1. Función: fx_nombre_resumido
     -- Crear una función UDF llamada nombre_resumido que reciba como parámetros un nombre y un apellido y retorne un nombre en formato inicial de nombre + "." + apellido en mayúsculas. Ejemplo: M. RODRIGUEZ.
@@ -134,6 +134,8 @@ SELECT pk_empleado as codigo_empleado,
     ORDER BY bono DESC;
 
 -- 3. Guarda la consulta como una vista llamada vista_bonos_del_mes.
+DROP VIEW IF EXISTS vista_bonos_del_mes;
+
 CREATE VIEW vista_bonos_del_mes AS
     SELECT pk_empleado as codigo_empleado,
             CONCAT(nombre, ' ', apellido) as nombre_completo,
@@ -145,8 +147,23 @@ CREATE VIEW vista_bonos_del_mes AS
         FROM empleados
         ORDER BY bono DESC;
 
+SELECT * FROM vista_bonos_del_mes;
 -- Utilizando la Base de Datos jardinería:
 use jardineria;
+DROP PROCEDURE IF EXISTS sp_mayor_limite_credito;
 
 -- Ejercicio 3: Stored Procedure sp_mayor_limite_credito(IN lc)
     -- Crea un Stored Procedure que devuelva el nombre de los clientes con un límite de Crédito superior al argumento lc del Stored Procedure.
+
+DELIMITER $$
+
+    CREATE PROCEDURE IF NOT EXISTS sp_mayor_limite_credito(IN lc DECIMAL(15,2))
+        BEGIN
+            SELECT nombre_cliente
+            FROM cliente
+            WHERE limite_credito > lc;
+        END
+
+DELIMITER ;
+
+CALL sp_mayor_limite_credito(33000);
