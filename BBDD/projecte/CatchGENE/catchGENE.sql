@@ -340,17 +340,228 @@ END
 DELIMITER ;
 
 
+-------------------------------------------------------------------------------------------
+/*
+EVENTS
+*/
+-------------------------------------------------------------------------------------------
+
+
+-- event 
+SET GLOBAL event_scheduler = ON;
+
+DELIMITER $$
+
+DROP EVENT IF EXISTS evt_neteja_queries_antigues$$
+
+CREATE EVENT evt_neteja_queries_antigues
+ON SCHEDULE EVERY 1 MONTH
+STARTS CURRENT_TIMESTAMP
+COMMENT 'Esborra mensualment les consultes de la taula queries amb més d''1 any d''antiguitat'
+DO
+BEGIN
+    DELETE FROM queries
+    WHERE date_query < DATE_SUB(NOW(), INTERVAL 1 YEAR);
+END$$
+
+DELIMITER ;
+
+-------------------------------------------------------------------------------------------
+/*
+UDF
+*/
+-------------------------------------------------------------------------------------------
+
+-- UDF01 Log2FC between two different experiments
+DROP FUNCTION IF EXISTS fn_log2_fold_change_exp;
+
+DELIMITER $$
+
+
+CREATE FUNCTION fn_log2_fold_change_exp(
+        p_name_gene VARCHAR(50),
+        p_id_exp_tractament INT,
+        p_id_exp_control INT
+    )
+    RETURNS DECIMAL(10,4)
+    READS SQL DATA
+    BEGIN
+        DECLARE v_val_tractament DECIMAL(10,2);
+        DECLARE v_val_control DECIMAL(10,2);
+
+        -- Obtenir el valor d'expressió del gen a l'experiment tractament/condició
+        SELECT ex.expression_value INTO v_val_tractament
+        FROM expression ex
+        INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+        WHERE g.name_gene = p_name_gene
+        AND ex.pk_fk_id_exp = p_id_exp_tractament;
+
+        -- Obtenir el valor d'expressió del gen a l'experiment control
+        SELECT ex.expression_value INTO v_val_control
+        FROM expression ex
+        INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+        WHERE g.name_gene = p_name_gene
+        AND ex.pk_fk_id_exp = p_id_exp_control;
+
+        -- Si algun dels dos experiments no té dades per aquest gen, retorna NULL
+        IF v_val_tractament IS NULL OR v_val_control IS NULL THEN
+            RETURN NULL;
+        END IF;
+
+        -- Càlcul del Log2 Fold Change amb pseudocount de 0.01
+        RETURN ROUND(LOG2((v_val_tractament + 0.01) / (v_val_control + 0.01)), 4);
+    END
+
+DELIMITER ;
 
 
 
+-- UDF02 - Funció per retornar un valor qualitatiu en funció dels valors dels experiments
+DROP FUNCTION IF EXISTS fn_classificar_expressio_gen;
+
+DELIMITER $$
+
+
+CREATE FUNCTION fn_classificar_expressio_gen(
+        p_valor DECIMAL(10,2), 
+        p_tipus ENUM('TR', 'DA', 'TF', 'HM')
+    )
+    RETURNS VARCHAR(30)
+    DETERMINISTIC
+    BEGIN
+        DECLARE v_llindar DECIMAL(10,2);
+
+        -- Assignar llindar base segons la tècnica (mateixa regla que el trigger)
+        SET v_llindar = CASE p_tipus
+            WHEN 'TR' THEN 5.00
+            WHEN 'DA' THEN 2.00
+            ELSE 1.00
+        END;
+
+        IF p_valor < v_llindar THEN
+            RETURN 'Sense senyal';
+        ELSEIF p_valor < (v_llindar * 10) THEN
+            RETURN CONCAT('Senyal baixa: menys de 10 cops el valor llindar:',v_llindar);
+        ELSEIF p_valor < (v_llindar * 50) THEN
+            RETURN CONCAT('Senyal moderada: més de 10 cops però menys de 50 que el valor llindar:',v_llindar);
+        ELSE
+            RETURN CONCAT('Senyal alta: 50 cops més gran que el valor llindar:',v_llindar);
+        END IF;
+    END
+
+DELIMITER ;
 
 
 
+-------------------------------------------------------------------------------------------
+/*
+STORED PROCEDURES
+*/
+-------------------------------------------------------------------------------------------
+
+-- STORED PROCEDURE per registrar les consultes
+
+DROP PROCEDURE IF EXISTS sp_registrar_i_executar_consulta;
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_registrar_i_executar_consulta(
+    IN p_username VARCHAR(50),
+    IN p_topic ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general'),
+    IN p_query_text TEXT
+)
+    BEGIN
+        DECLARE v_id_user INT DEFAULT NULL;
+        DECLARE v_seguent_num INT;
+        DECLARE v_topic_final ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general');
+        DECLARE v_sql_neta TEXT;
+
+        -- 1. Buscar l'ID de l'usuari a partir del seu username i verificar que sigui un reader
+        SELECT ur.pk_fk_id_user INTO v_id_user
+            FROM users u
+            INNER JOIN users_readers ur ON u.pk_id_user = ur.pk_fk_id_user
+            WHERE u.username = p_username;
+
+        IF v_id_user IS NULL THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Error: El username no existeix o no té permisos de lector (users_readers).';
+        END IF;
+
+        -- 2. Mesura de seguretat: només permetre consultes SELECT
+        SET v_sql_neta = UPPER(TRIM(p_query_text));
+        IF v_sql_neta NOT LIKE 'SELECT%' THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Error de seguretat: Els lectors només poden executar consultes SELECT.';
+        END IF;
+
+        -- 3. Assignar el tema (si es passa NULL, el dedueix automàticament de la consulta)
+        IF p_topic IS NOT NULL THEN
+            SET v_topic_final = p_topic;
+        ELSEIF v_sql_neta LIKE '%GENES%' OR v_sql_neta LIKE '%GENE_%' OR v_sql_neta LIKE '%EXPRESSION%' THEN
+            SET v_topic_final = 'genes';
+        ELSEIF v_sql_neta LIKE '%TISSUES%' THEN
+            SET v_topic_final = 'tissues';
+        ELSEIF v_sql_neta LIKE '%ORGANISMS%' OR v_sql_neta LIKE '%ASSEMBLIES%' THEN
+            SET v_topic_final = 'organisms';
+        ELSEIF v_sql_neta LIKE '%EXPERIMENTS%' OR v_sql_neta LIKE '%BIOSAMPLES%' THEN
+            SET v_topic_final = 'experiments';
+        ELSEIF v_sql_neta LIKE '%COUNT(%' OR v_sql_neta LIKE '%AVG(%' OR v_sql_neta LIKE '%SUM(%' THEN
+            SET v_topic_final = 'calcul';
+        ELSE
+            SET v_topic_final = 'general';
+        END IF;
+
+        -- 4. Calcular automàticament el següent query_number per a aquest usuari
+        SELECT COALESCE(MAX(query_number), 0) + 1 INTO v_seguent_num
+            FROM queries
+            WHERE fk_fk_id_user = v_id_user;
+
+        -- 5. Inserir a la taula queries (aquí saltarà el trigger check_max_queries_per_day si supera el límit)
+        INSERT INTO queries (fk_fk_id_user, query_number, target_topic, query_text) VALUES (v_id_user, v_seguent_num, v_topic_final, p_query_text);
+
+        -- 6. Executar la consulta dinàmicament per mostrar els resultats al lector
+        SET @sql_dinamic = p_query_text;
+        PREPARE stmt FROM @sql_dinamic;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+
+    END
+
+DELIMITER ;
 
 
+-- stored procedure per retornar el FC per tots els gens dels experiments utilitzant la UF01
+DROP PROCEDURE IF EXISTS sp_comparar_experiments_fc;
 
+DELIMITER $$
 
+CREATE PROCEDURE sp_comparar_experiments_fc(
+        IN p_id_exp_tractament INT,
+        IN p_id_exp_control INT
+    )
+    BEGIN
+        SELECT 
+            g.pk_id_gene,
+            g.name_gene as gen,
+            e_tract.expression_value as valor_exp1,
+            e_ctrl.expression_value as valor_exp2,
+            fn_log2_fold_change_exp(g.name_gene, p_id_exp_tractament, p_id_exp_control) AS log2_fold_change,
+            CASE 
+                WHEN fn_log2_fold_change_exp(g.name_gene, p_id_exp_tractament, p_id_exp_control) >= 1.0 THEN 'Sobreexpressat (Up-regulated)'
+                WHEN fn_log2_fold_change_exp(g.name_gene, p_id_exp_tractament, p_id_exp_control) <= -1.0 THEN 'Inhibit (Down-regulated)'
+                ELSE 'Sense canvi significatiu'
+            END as interpretacio_biologica
+        FROM genes g
+        INNER JOIN expression e_tract 
+            ON g.pk_id_gene = e_tract.pk_fk_id_gene 
+        AND e_tract.pk_fk_id_exp = p_id_exp_tractament
+        INNER JOIN expression e_ctrl 
+            ON g.pk_id_gene = e_ctrl.pk_fk_id_gene 
+        AND e_ctrl.pk_fk_id_exp = p_id_exp_control
+        ORDER BY ABS(log2_fold_change) DESC;
+    END
 
+    DELIMITER ;
 
 
 

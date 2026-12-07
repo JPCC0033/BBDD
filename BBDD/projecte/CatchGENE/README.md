@@ -33,6 +33,19 @@
 
 ---
 
+### Funcions Definides per l'Usuari (UDFs)
+1. **`fn_log2_fold_change_exp(gen, id_exp_tractament, id_exp_control)`**: Calcula l'expressió diferencial ($\log_2\text{Fold Change}$) d'un gen entre dos experiments comparables aplicant un *pseudocount* de `0.01` per evitar divisions per zero.
+2. **`fn_classificar_expressio_gen(valor, tipus_experiment)`**: Categoritza qualitativament la intensitat del senyal en 4 nivells (*Sense senyal*, *Senyal baixa*, *Senyal moderada* i *Senyal alta*) adaptant-se dinàmicament al llindar base de cada tècnica (`TR`, `DA`, `TF`, `HM`).
+
+### Procediments Emmagatzemats (Stored Procedures)
+1. **`sp_registrar_i_executar_consulta(username, topic, query_text)`**: Encapsula l'accés dels usuaris lectors (`users_readers`). Resol l'ID intern a partir del `username`, bloqueja sentències que no siguin `SELECT`, dedueix el `target_topic`, autogenera el següent `query_number` (entitat feble), activa el control diari (`max_QxD`) i executa la consulta amb SQL dinàmic.
+2. **`sp_comparar_experiments_fc(id_exp_tractament, id_exp_control)`**: Genera una taula comparativa completa de tots els gens compartits entre dos experiments, invocant la funció `fn_log2_fold_change_exp` i classificant biològicament cada gen com a *Sobreexpressat (Up-regulated)*, *Inhibit (Down-regulated)* o *Sense canvi significatiu*.
+
+### Esdeveniments Programats (Events)
+* **`evt_neteja_queries_antigues`**: Tasca de manteniment automàtica que s'executa mensualment (`EVERY 1 MONTH`) i elimina de la taula `queries` els registres d'auditoria amb més d'un any d'antiguitat (`INTERVAL 1 YEAR`) per optimitzar l'emmagatzematge i el rendiment.
+
+---
+
 ## Guia d'Execució Ràpida (Versió Autocontinguda)
 
 Per desplegar i verificar la base de dades des de zero en **MySQL 8.0+**:
