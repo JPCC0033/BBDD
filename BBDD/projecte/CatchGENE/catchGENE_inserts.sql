@@ -126,6 +126,7 @@ INSERT INTO users (pk_id_user, username, email, fk_id_lab) VALUES
 (29, 'kwang', 'kevin.wang@stanford.edu', 13),
 (30, 'ekeller', 'elena.keller@bsse.ethz.ch', 14);
 
+
 -- 11. USERS_CREATORS (4 registres) - Corregida longitud ORCID a 19 caràcters
 INSERT INTO users_creators (pk_fk_id_user, orcid) VALUES
 (1, '0000-0002-1825-0097'),
@@ -148,8 +149,10 @@ INSERT INTO users_creators (pk_fk_id_user, orcid) VALUES
 INSERT INTO users_readers (pk_fk_id_user, max_QxD) VALUES
 (2, 100), (5, 50), (18, 100), (19, 80), (20, 100), (21, 60),
 (22, 100), (23, 90), (24, 100), (25, 75), (26, 100), (27, 100),
-(28, 50), (29, 100), (30, 85);
-
+(28, 50), (29, 100), (30, 85),
+-- Creadors que també actuen com a lectors (IDs 1 a 17)
+(1, 100), (3, 100), (4, 100), (6, 100), (7, 100), (8, 100), (9, 100), (10, 100),
+(11, 100), (12, 100), (13, 100), (14, 100), (15, 100), (16, 100), (17, 100);
 
 -- 13. QUERIES (5 registres) - Corregit usuari lector (5 en lloc d'1)
 INSERT INTO queries (fk_fk_id_user, query_number, target_topic, query_text, date_query) VALUES
@@ -326,3 +329,8 @@ INSERT INTO expression (pk_fk_id_exp, pk_fk_id_gene, expression_value) VALUES
 (15, 11, 14.80), (15, 12, 1.20), (15, 13, 9.60),
 (16, 11, 85.40), (16, 14, 42.10), (16, 15, 310.00),
 (17, 11, 195.20), (17, 13, 64.30), (18, 12, 18.70);
+
+
+
+-- Creacio dels rols de la base de dades utilitzant l'STORE PROCEDURE a usuaris_catchGENE.sql
+-- CALL sp_sincronitzar_usuaris_mysql('CatchGene2026!');
