@@ -1,10 +1,14 @@
 DROP DATABASE IF EXISTS catchgene;
 
 CREATE DATABASE IF NOT EXISTS catchgene;
--- CREATE SCHEMA IF NOT EXISTS catchgene;
+
 use catchgene;
 
--- creació taules
+/*
+-------------------------------------------------------------------------------------------
+TABLES for the BIOSAMPLES PART
+-------------------------------------------------------------------------------------------
+*/
 CREATE TABLE IF NOT EXISTS tissues (
     pk_id_tissue INT NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'Identificador únic del teixit anatòmic',
     name_tissue VARCHAR(100) NOT NULL COMMENT 'Nom del teixit o òrgan biològic'
@@ -37,32 +41,13 @@ ALTER TABLE biosamples
         ON UPDATE CASCADE ON DELETE RESTRICT;
 
 
-CREATE TABLE IF NOT EXISTS platforms(
-    pk_id_platform int NOT NULL AUTO_INCREMENT PRIMARY KEY  COMMENT 'Identificador únic de la plataforma de seqüenciació',
-    name_platform varchar(100) NOT NULL COMMENT "Nom de la plataforma de seqüenciació amb què s'ha fet l'experiment"
-) COMMENT = "Catàleg de plataformes de seqüenciació amb què s'han fet els experiments";
-
-CREATE TABLE IF NOT EXISTS histone_catalog (
-    pk_id_hm int NOT NULL PRIMARY KEY COMMENT "Identificador únic del catàleg de marques d'histona que s'han utilitzat en els experiments",
-    name_hm varchar(20) NOT NULL UNIQUE COMMENT "Nom de la marca d'histona"
-) COMMENT = "Catàleg de les marques d'histona que s'han utilitzat en els experiments";
-
-CREATE TABLE IF NOT EXISTS tf_catalog (
-    pk_id_tf int NOT NULL PRIMARY KEY COMMENT "Identificador únic del catàleg de factors de transcripció que s'han utilitzat en els experiments",
-    name_tf varchar(20) NOT NULL UNIQUE COMMENT "Nom del factor de transcripció"
-) COMMENT = "Catàleg dels factors de transcripció dels quals s'han fet ChIP-Seq i obtingut dades de seqüenciació";
-
-CREATE TABLE IF NOT EXISTS accessibility_catalog (
-    pk_id_da int NOT NULL PRIMARY KEY COMMENT "Identificador únic de la tècnica d'accessibilitat utilitzada",
-    name_da varchar(20) NOT NULL UNIQUE COMMENT "Nom de la tècnica d'accessibilitat utilitzada"
-) COMMENT = "Catàleg de les tècniques d'accessibilitat al ADN amb les que s'ha obtingut dades de seqüenciació";
-CREATE TABLE IF NOT EXISTS transcription_catalog(
-    pk_id_tr int NOT NULL PRIMARY KEY COMMENT "Identificador únic de la tècnica de transcripció utilitzada",
-    name_tr varchar(20) NOT NULL COMMENT "Nom de la tècnica de transcripció utilitzada"
-) COMMENT = "Catàleg de les tècniques d'obtenció de l'RNA amb les que s'ha obtingut dades de seqüenciació";
 
 
--- bloc users
+/*
+-------------------------------------------------------------------------------------------
+TABLES for the users PART
+-------------------------------------------------------------------------------------------
+*/
 CREATE TABLE IF NOT EXISTS laboratories (
     pk_id_lab int NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT "Identificador únic del laboratori que ha fet un experiment",
     institucio varchar(50) NOT NULL UNIQUE COMMENT "Nom del laboratori",
@@ -101,6 +86,21 @@ ALTER TABLE users_readers
         FOREIGN KEY (pk_fk_id_user) REFERENCES users(pk_id_user)
         ON UPDATE CASCADE ON DELETE CASCADE;
 
+CREATE TABLE IF NOT EXISTS audit_log (
+    fk_fk_id_user INT NOT NULL COMMENT "FK de l'usuari creador que CRUD la database",
+    log_number INT NOT NULL COMMENT "Número de l'auditoria feta per un creador. Cada creador té el seu recompte",
+    table_modified VARCHAR(50) NOT NULL COMMENT "Nom de la taula on s'ha fet l'acció",
+    modification ENUM('INSERT', 'UPDATE', 'DELETE') NOT NULL COMMENT "Tipus d'operació realitzada",
+    id_modified VARCHAR(50) NOT NULL COMMENT 'Clau primària del registre afectat',
+    date_audit TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT "Data i hora exacta de l'acció",
+    detalls TEXT COMMENT 'Informació addicional del canvi',
+    CONSTRAINT pk_audit_log PRIMARY KEY (fk_fk_id_user, log_number)
+) COMMENT = "Taula de registre d'auditoria de les modificacions fetes pels usuaris creadors";
+-- foreign keys
+ALTER TABLE audit_log
+    ADD CONSTRAINT ual_us_crea
+        FOREIGN KEY (fk_fk_id_user) REFERENCES users_creators(pk_fk_id_user)
+        ON UPDATE CASCADE ON DELETE CASCADE;
 
 CREATE TABLE IF NOT EXISTS queries (
     fk_fk_id_user int NOT NULL COMMENT "FK de l'usuari lector que fa la consulta",
@@ -116,35 +116,38 @@ ALTER TABLE queries
         FOREIGN KEY (fk_fk_id_user) REFERENCES users_readers(pk_fk_id_user)
         ON UPDATE CASCADE ON DELETE CASCADE;
 
--- trigger massa queries
-DELIMITER $$
-
-CREATE TRIGGER check_max_queries_per_day
-BEFORE INSERT ON queries
-FOR EACH ROW
-BEGIN
-    DECLARE consultes_avui INT;
-    DECLARE limit_usuari INT;
-
-    SELECT COUNT(*) INTO consultes_avui
-    FROM queries
-    WHERE fk_fk_id_user = NEW.fk_fk_id_user
-      AND DATE(date_query) = CURDATE();
-
-    SELECT max_QxD INTO limit_usuari
-    FROM users_readers
-    WHERE pk_fk_id_user = NEW.fk_fk_id_user;
-
-    IF consultes_avui >= limit_usuari THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Error: Has superat el límit màxim de consultes diàries (max_QxD).';
-    END IF;
-END
-
-DELIMITER ;
 
 
--- bloc experiments
+
+/*
+-------------------------------------------------------------------------------------------
+TABLES for the EXPERIMENTS part
+-------------------------------------------------------------------------------------------
+*/
+CREATE TABLE IF NOT EXISTS platforms(
+    pk_id_platform int NOT NULL AUTO_INCREMENT PRIMARY KEY  COMMENT 'Identificador únic de la plataforma de seqüenciació',
+    name_platform varchar(100) NOT NULL COMMENT "Nom de la plataforma de seqüenciació amb què s'ha fet l'experiment"
+) COMMENT = "Catàleg de plataformes de seqüenciació amb què s'han fet els experiments";
+
+CREATE TABLE IF NOT EXISTS histone_catalog (
+    pk_id_hm int NOT NULL PRIMARY KEY COMMENT "Identificador únic del catàleg de marques d'histona que s'han utilitzat en els experiments",
+    name_hm varchar(20) NOT NULL UNIQUE COMMENT "Nom de la marca d'histona"
+) COMMENT = "Catàleg de les marques d'histona que s'han utilitzat en els experiments";
+
+CREATE TABLE IF NOT EXISTS tf_catalog (
+    pk_id_tf int NOT NULL PRIMARY KEY COMMENT "Identificador únic del catàleg de factors de transcripció que s'han utilitzat en els experiments",
+    name_tf varchar(20) NOT NULL UNIQUE COMMENT "Nom del factor de transcripció"
+) COMMENT = "Catàleg dels factors de transcripció dels quals s'han fet ChIP-Seq i obtingut dades de seqüenciació";
+
+CREATE TABLE IF NOT EXISTS accessibility_catalog (
+    pk_id_da int NOT NULL PRIMARY KEY COMMENT "Identificador únic de la tècnica d'accessibilitat utilitzada",
+    name_da varchar(20) NOT NULL UNIQUE COMMENT "Nom de la tècnica d'accessibilitat utilitzada"
+) COMMENT = "Catàleg de les tècniques d'accessibilitat al ADN amb les que s'ha obtingut dades de seqüenciació";
+CREATE TABLE IF NOT EXISTS transcription_catalog(
+    pk_id_tr int NOT NULL PRIMARY KEY COMMENT "Identificador únic de la tècnica de transcripció utilitzada",
+    name_tr varchar(20) NOT NULL COMMENT "Nom de la tècnica de transcripció utilitzada"
+) COMMENT = "Catàleg de les tècniques d'obtenció de l'RNA amb les que s'ha obtingut dades de seqüenciació";
+
 CREATE TABLE IF NOT EXISTS experiments(
     pk_id_exp int NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT "Identificador únic de cada experiment",
     date_sequencing DATE NOT NULL DEFAULT '2001-01-01' COMMENT "Data on es va seqüenciar l'experiment en cas de no haver-n'hi establert 2001-01-01 per default",
@@ -164,20 +167,7 @@ CREATE TABLE IF NOT EXISTS experiments(
             FOREIGN KEY (fk_fk_id_user) REFERENCES users_creators(pk_fk_id_user)
             ON UPDATE CASCADE ON DELETE RESTRICT;
 
--- trigger dates futures per error
-DELIMITER $$
 
-CREATE TRIGGER check_sequencing_date
-BEFORE INSERT ON experiments
-FOR EACH ROW
-BEGIN
-    IF NEW.date_sequencing > CURDATE() THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Error: La data de seqüenciació no pot ser futura.';
-    END IF;
-END
-
-DELIMITER ;
 
 -- tables ISA
 CREATE TABLE IF NOT EXISTS exp_hm(
@@ -231,7 +221,11 @@ ALTER TABLE exp_da
         FOREIGN KEY (fk_id_da) REFERENCES accessibility_catalog(pk_id_da)
         ON UPDATE CASCADE ON DELETE RESTRICT;
 
--- bloc genes
+/*
+-------------------------------------------------------------------------------------------
+TABLES for the GENES part
+-------------------------------------------------------------------------------------------
+*/
 CREATE TABLE IF NOT EXISTS assemblies(
     pk_id_ass int NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT "Identificador únic de cada assembly",
     url_link varchar(255) NOT NULL UNIQUE COMMENT "Obligatori (NOT NULL) i únic. URL construïda dinàmicament cap a la fitxa real de l'assemblatge a Ensembl/NCBI.",
@@ -260,8 +254,11 @@ CREATE TABLE IF NOT EXISTS genes(
     description_gene TEXT COMMENT "Nom complet i funció biològica real de la proteïna extreta d'UniProt."
 ) COMMENT = "Catàleg dels gens dels quals es té informació en la BBDD";
 
-
--- taules intermitges n:m
+/*
+-------------------------------------------------------------------------------------------
+Intermediate tables
+-------------------------------------------------------------------------------------------
+*/
 CREATE TABLE IF NOT EXISTS gene_go(
     pk_fk_id_GO int NOT NULL COMMENT "FK que vincula cada gen amb els diferents GO",
     pk_fk_id_gene int NOT NULL COMMENT "FK que vincula cada GO amb els diferents gens",
@@ -285,6 +282,7 @@ CREATE TABLE IF NOT EXISTS gene_ass(
     gene_length decimal(10,2) GENERATED ALWAYS AS (ABS(TES - TSS)) STORED COMMENT "Columna calculada automàticament (TES - TSS) en parells de bases independentment de l'string positiva o negativa",
     CONSTRAINT pk_id_gene_ass PRIMARY KEY (pk_fk_id_ass, pk_fk_id_gene) COMMENT "Constraint que fa que les dues FKs siguin la PK"
 ) COMMENT = "Relació entre els gens i els assemblies. On cada gen té una posicio inicial i final diferent i àdhuc una llargada diferent";
+
 -- foreign keys
 ALTER TABLE gene_ass 
     ADD CONSTRAINT GA_assembly 
@@ -313,6 +311,13 @@ ALTER TABLE expression
 
 DELIMITER $$
 
+
+/*
+-------------------------------------------------------------------------------------------
+TRIGGERS
+-------------------------------------------------------------------------------------------
+*/
+-- trigger to give a quality answer over if a value is expressed or not based on a threshold different for each technique
 CREATE TRIGGER trg_threshold_signal_type
 BEFORE INSERT ON expression
 FOR EACH ROW
@@ -339,13 +344,53 @@ END
 
 DELIMITER ;
 
+-- trigger to block the number of queries a reader is allowed to do per day
+DELIMITER $$
 
--------------------------------------------------------------------------------------------
+CREATE TRIGGER check_max_queries_per_day
+BEFORE INSERT ON queries
+FOR EACH ROW
+BEGIN
+    DECLARE consultes_avui INT;
+    DECLARE limit_usuari INT;
+
+    SELECT COUNT(*) INTO consultes_avui
+    FROM queries
+    WHERE fk_fk_id_user = NEW.fk_fk_id_user
+      AND DATE(date_query) = CURDATE();
+
+    SELECT max_QxD INTO limit_usuari
+    FROM users_readers
+    WHERE pk_fk_id_user = NEW.fk_fk_id_user;
+
+    IF consultes_avui >= limit_usuari THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Error: Has superat el límit màxim de consultes diàries (max_QxD).';
+    END IF;
+END
+
+DELIMITER ;
+
+-- trigger to block inserting an experiment with the sequencing date in the future
+DELIMITER $$
+
+CREATE TRIGGER check_sequencing_date
+BEFORE INSERT ON experiments
+FOR EACH ROW
+BEGIN
+    IF NEW.date_sequencing > CURDATE() THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Error: La data de seqüenciació no pot ser futura.';
+    END IF;
+END
+
+DELIMITER ;
+
 /*
+-------------------------------------------------------------------------------------
 EVENTS
+-------------------------------------------------------------------------------------
 */
--------------------------------------------------------------------------------------------
-
 
 -- event 
 SET GLOBAL event_scheduler = ON;
@@ -362,50 +407,57 @@ DO
 BEGIN
     DELETE FROM queries
     WHERE date_query < DATE_SUB(NOW(), INTERVAL 1 YEAR);
-END$$
+END
 
 DELIMITER ;
 
--------------------------------------------------------------------------------------------
 /*
-UDF
-*/
 -------------------------------------------------------------------------------------------
+UDFs
+-------------------------------------------------------------------------------------------
+*/
 
 -- UDF01 Log2FC between two different experiments
 DROP FUNCTION IF EXISTS fn_log2_fold_change_exp;
 
 DELIMITER $$
 
-
 CREATE FUNCTION fn_log2_fold_change_exp(
         p_name_gene VARCHAR(50),
         p_id_exp_tractament INT,
         p_id_exp_control INT
     )
-    RETURNS DECIMAL(10,4)
+    RETURNS DECIMAL(10,2)
     READS SQL DATA
     BEGIN
         DECLARE v_val_tractament DECIMAL(10,2);
         DECLARE v_val_control DECIMAL(10,2);
+        DECLARE v_msg VARCHAR(255);
 
-        -- Obtenir el valor d'expressió del gen a l'experiment tractament/condició
+        -- Obtain expression value from experiment1
         SELECT ex.expression_value INTO v_val_tractament
-        FROM expression ex
-        INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
-        WHERE g.name_gene = p_name_gene
-        AND ex.pk_fk_id_exp = p_id_exp_tractament;
+            FROM expression ex
+            INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+            WHERE g.name_gene = p_name_gene
+              AND ex.pk_fk_id_exp = p_id_exp_tractament;
 
-        -- Obtenir el valor d'expressió del gen a l'experiment control
+        -- Obtain expression value from experiment2
         SELECT ex.expression_value INTO v_val_control
-        FROM expression ex
-        INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
-        WHERE g.name_gene = p_name_gene
-        AND ex.pk_fk_id_exp = p_id_exp_control;
+            FROM expression ex
+            INNER JOIN genes g ON ex.pk_fk_id_gene = g.pk_id_gene
+            WHERE g.name_gene = p_name_gene
+              AND ex.pk_fk_id_exp = p_id_exp_control;
 
-        -- Si algun dels dos experiments no té dades per aquest gen, retorna NULL
-        IF v_val_tractament IS NULL OR v_val_control IS NULL THEN
-            RETURN NULL;
+        -- In case an experiment doesn't have a value return error
+        IF v_val_tractament IS NULL AND v_val_control IS NULL THEN
+            SET v_msg = CONCAT('Error: Els experiments ', p_id_exp_tractament, ' i ', p_id_exp_control, ' no tenen valors per a comprovar.');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        ELSEIF v_val_tractament IS NULL THEN
+            SET v_msg = CONCAT('Error: L''experiment ', p_id_exp_tractament, ' no té valors per a comprovar.');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        ELSEIF v_val_control IS NULL THEN
+            SET v_msg = CONCAT('Error: L''experiment ', p_id_exp_control, ' no té valors per a comprovar.');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
         END IF;
 
         -- Càlcul del Log2 Fold Change amb pseudocount de 0.01
@@ -414,9 +466,7 @@ CREATE FUNCTION fn_log2_fold_change_exp(
 
 DELIMITER ;
 
-
-
--- UDF02 - Funció per retornar un valor qualitatiu en funció dels valors dels experiments
+-- UDF02 - Function to return a quality value to the quantitative values of the data in expression
 DROP FUNCTION IF EXISTS fn_classificar_expressio_gen;
 
 DELIMITER $$
@@ -431,7 +481,7 @@ CREATE FUNCTION fn_classificar_expressio_gen(
     BEGIN
         DECLARE v_llindar DECIMAL(10,2);
 
-        -- Assignar llindar base segons la tècnica (mateixa regla que el trigger)
+        -- Same structure than in the trigger
         SET v_llindar = CASE p_tipus
             WHEN 'TR' THEN 5.00
             WHEN 'DA' THEN 2.00
@@ -452,15 +502,13 @@ CREATE FUNCTION fn_classificar_expressio_gen(
 DELIMITER ;
 
 
-
--------------------------------------------------------------------------------------------
 /*
-STORED PROCEDURES
-*/
 -------------------------------------------------------------------------------------------
+STORED PROCEDURES to work with the database
+-------------------------------------------------------------------------------------------
+*/
 
--- STORED PROCEDURE per registrar les consultes
-
+-- STORED PROCEDURE to register the queries automatically
 DROP PROCEDURE IF EXISTS sp_registrar_i_executar_consulta;
 
 DELIMITER $$
@@ -470,13 +518,14 @@ CREATE PROCEDURE sp_registrar_i_executar_consulta(
     IN p_topic ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general'),
     IN p_query_text TEXT
 )
+    SQL SECURITY DEFINER -- Granting reader users to insert in queries only when applying the procedure
     BEGIN
         DECLARE v_id_user INT DEFAULT NULL;
         DECLARE v_seguent_num INT;
         DECLARE v_topic_final ENUM('genes', 'tissues', 'organisms', 'experiments', 'calcul', 'general');
         DECLARE v_sql_neta TEXT;
 
-        -- 1. Buscar l'ID de l'usuari a partir del seu username i verificar que sigui un reader
+        -- Check the username pk and its role as a reader
         SELECT ur.pk_fk_id_user INTO v_id_user
             FROM users u
             INNER JOIN users_readers ur ON u.pk_id_user = ur.pk_fk_id_user
@@ -487,14 +536,14 @@ CREATE PROCEDURE sp_registrar_i_executar_consulta(
             SET MESSAGE_TEXT = 'Error: El username no existeix o no té permisos de lector (users_readers).';
         END IF;
 
-        -- 2. Mesura de seguretat: només permetre consultes SELECT
+        -- Check that the user just does a SELECT query
         SET v_sql_neta = UPPER(TRIM(p_query_text));
         IF v_sql_neta NOT LIKE 'SELECT%' THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Error de seguretat: Els lectors només poden executar consultes SELECT.';
         END IF;
 
-        -- 3. Assignar el tema (si es passa NULL, el dedueix automàticament de la consulta)
+        -- Assign the topic of the query
         IF p_topic IS NOT NULL THEN
             SET v_topic_final = p_topic;
         ELSEIF v_sql_neta LIKE '%GENES%' OR v_sql_neta LIKE '%GENE_%' OR v_sql_neta LIKE '%EXPRESSION%' THEN
@@ -511,15 +560,15 @@ CREATE PROCEDURE sp_registrar_i_executar_consulta(
             SET v_topic_final = 'general';
         END IF;
 
-        -- 4. Calcular automàticament el següent query_number per a aquest usuari
+        -- Automatization of the query number for the user
         SELECT COALESCE(MAX(query_number), 0) + 1 INTO v_seguent_num
             FROM queries
             WHERE fk_fk_id_user = v_id_user;
 
-        -- 5. Inserir a la taula queries (aquí saltarà el trigger check_max_queries_per_day si supera el límit)
+        -- Insert to queries (pending to the check_max_queries_per_day trigger activation)
         INSERT INTO queries (fk_fk_id_user, query_number, target_topic, query_text) VALUES (v_id_user, v_seguent_num, v_topic_final, p_query_text);
 
-        -- 6. Executar la consulta dinàmicament per mostrar els resultats al lector
+        -- Dinamic query execution
         SET @sql_dinamic = p_query_text;
         PREPARE stmt FROM @sql_dinamic;
         EXECUTE stmt;
@@ -529,8 +578,7 @@ CREATE PROCEDURE sp_registrar_i_executar_consulta(
 
 DELIMITER ;
 
-
--- stored procedure per retornar el FC per tots els gens dels experiments utilitzant la UF01
+-- STORED PROCEDURE to apply the UDF01 fn_log2_fold_change_exp for all the elements in the tables
 DROP PROCEDURE IF EXISTS sp_comparar_experiments_fc;
 
 DELIMITER $$

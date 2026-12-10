@@ -36,6 +36,8 @@ CREATE OR REPLACE VIEW registros_tablas AS
     UNION ALL
     SELECT 'users_creators', COUNT(*) FROM users_creators
     UNION ALL
+    SELECT 'audit_log', COUNT(*) FROM audit_log
+    UNION ALL
     SELECT 'users_readers', COUNT(*) FROM users_readers
     UNION ALL
     SELECT 'queries', COUNT(*) FROM queries
@@ -224,7 +226,7 @@ SELECT YEAR(e.date_sequencing) as any_seq,
     ORDER BY any_seq DESC, mes_seq DESC;
 
 -- Una consulta que utilice subconsulta y que esta última no sea de tipo correlacionado. De ser así, resolver con CTEs.
--- In which tisses does LOXL2 have maxim expression for each species? Is it always the same tissue?
+-- In which tisses does TP53 have maxim expression for each species? Is it always the same tissue?
 WITH max_expression_per_species as (
     SELECT 
         organisms.pk_id_organism,
