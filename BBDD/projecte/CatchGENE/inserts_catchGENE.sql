@@ -154,7 +154,26 @@ INSERT INTO users_readers (pk_fk_id_user, max_QxD) VALUES
 (1, 100), (3, 100), (4, 100), (6, 100), (7, 100), (8, 100), (9, 100), (10, 100),
 (11, 100), (12, 100), (13, 100), (14, 100), (15, 100), (16, 100), (17, 100);
 
--- 13. QUERIES (5 registres) - Corregit usuari lector (5 en lloc d'1)
+-- 13. AUDIT_LOG (15 registres)
+INSERT INTO audit_log (fk_fk_id_user, log_number, table_modified, modification, id_modified, date_audit, detalls) VALUES
+(1, 1, 'biosamples', 'INSERT', '1', '2024-01-15 09:12:34', 'Alta inicial mostra HS_CORTEX_01 (Homo sapiens)'),
+(1, 2, 'experiments', 'INSERT', '1', '2024-01-16 10:45:10', 'Nou experiment ChIP-seq (biosample: 1, platform: 1)'),
+(1, 3, 'expression', 'UPDATE', '1-3', '2024-01-18 14:20:05', 'Recàlcul valor expressió gen MYC: 11.20 -> 12.80'),
+(3, 1, 'experiments', 'INSERT', '4', '2024-02-02 11:05:22', 'Nou experiment TF CTCF (biosample: 4)'),
+(4, 1, 'genes', 'UPDATE', '2', '2024-02-14 16:30:40', 'Actualització descripció funcional del gen BRCA1'),
+(6, 1, 'experiments', 'INSERT', '10', '2024-03-05 08:50:19', 'Nou experiment bulk RNA-seq (biosample: 2)'),
+(6, 2, 'expression', 'INSERT', '10-6', '2024-03-06 12:15:00', 'Inserció expressió ACTB (410.50) -> gene_expressed: YES'),
+(7, 1, 'assemblies', 'UPDATE', '1', '2024-04-10 17:40:11', 'Actualització puntuació BUSCO GRCh38.p14: 99.10 -> 99.40'),
+(8, 1, 'gene_go', 'INSERT', '3-5', '2024-05-19 13:22:45', 'Associació anotació GO al gen EGFR'),
+(9, 1, 'biosamples', 'UPDATE', '9', '2024-06-21 09:35:50', 'Correcció edat mostra HS_LUNG_02: 40.00 -> 41.00'),
+(10, 1, 'experiments', 'DELETE', '19', '2024-07-08 15:10:03', 'Eliminació experiment duplicat per error de seqüenciació'),
+(11, 1, 'gene_ass', 'INSERT', '1-14', '2024-08-12 10:02:18', 'Registre coordenades TSS/TES del gen KRAS a GRCh38.p14'),
+(12, 1, 'exp_tr', 'UPDATE', '16', '2024-09-25 18:05:33', 'Canvi kit extracció: RNeasy Mini -> Qiagen RNeasy Plus'),
+(14, 1, 'biosamples', 'INSERT', '15', '2024-10-14 11:48:27', 'Alta mostra HS_LIVER_02 (lot: 202407)'),
+(17, 1, 'expression', 'DELETE', '18-9', '2024-11-30 16:55:12', "Esborrat lectura anòmala del gen APOE a l'experiment 18");
+
+
+-- 14. QUERIES (15 registres)
 INSERT INTO queries (fk_fk_id_user, query_number, target_topic, query_text, date_query) VALUES
 (2, 1, 'genes', 'SELECT * FROM genes WHERE name_gene = "TP53";', '2025-02-10 10:15:00'),
 (2, 2, 'experiments', 'SELECT COUNT(*) FROM experiments WHERE fk_id_platform = 1;', '2025-02-10 10:20:00'),
@@ -172,7 +191,7 @@ INSERT INTO queries (fk_fk_id_user, query_number, target_topic, query_text, date
 (26, 1, 'experiments', 'SELECT * FROM platforms;', '2025-02-20 13:50:00'),
 (27, 1, 'genes', 'SELECT * FROM gene_ontologies;', '2025-02-21 18:00:00');
 
--- 14. EXPERIMENTS (12 registres) - Corregit usuari creador (4 en lloc de 2)
+-- 15. EXPERIMENTS (12 registres) - Corregit usuari creador (4 en lloc de 2)
 INSERT INTO experiments (pk_id_exp, date_sequencing, fk_id_biosample, fk_id_platform, fk_fk_id_user) VALUES
 (1, '2023-05-12', 1, 1, 1),
 (2, '2023-06-18', 2, 1, 1),
@@ -194,7 +213,7 @@ INSERT INTO experiments (pk_id_exp, date_sequencing, fk_id_biosample, fk_id_plat
 (18, '2024-11-12', 15, 2, 12);
 
 
--- 15. TAULES ISA D'EXPERIMENTS (Inserides ABANS d'expression perquè funcioni el trigger)
+-- 16-19. TAULES ISA D'EXPERIMENTS (Inserides ABANS d'expression perquè funcioni el trigger)
 INSERT INTO exp_hm (pk_fk_id_exp, fk_id_hm, antibody) VALUES
 (1, 1, 'Abcam ab4729'),
 (2, 2, 'Active Motif 39159'),
@@ -222,7 +241,7 @@ INSERT INTO exp_tr (pk_fk_id_exp, fk_id_tr, rna_extraction_kit) VALUES
 (17, 2, 'Ambion PureLink RNA'),
 (18, 1, 'Illumina TruSeq Stranded');
 
--- 16. ASSEMBLIES (5 registres)
+-- 20. ASSEMBLIES (5 registres)
 INSERT INTO assemblies (pk_id_ass, url_link, busco_score, name_ass, date_of_release, version_ass, fk_id_organism) VALUES
 (1, 'https://ensembl.org/GRCh38.p14/', 99.40, 'GRCh38.p14', '2022-02-03', 'GCA_000001405.29', 1),
 (2, 'https://ensembl.org/GRCh37.p13/', 98.10, 'GRCh37.p13', '2013-06-28', 'GCA_000001405.14', 1),
@@ -230,7 +249,7 @@ INSERT INTO assemblies (pk_id_ass, url_link, busco_score, name_ass, date_of_rele
 (4, 'https://ensembl.org/GRCz11/', 97.80, 'GRCz11', '2017-05-09', 'GCA_000002035.4', 3),
 (5, 'https://ensembl.org/mRatBN7/', 98.50, 'mRatBN7.2', '2020-11-10', 'GCA_015227675.2', 5);
 
--- 17. GENE_ONTOLOGIES (8 registres)
+-- 21. GENE_ONTOLOGIES (8 registres)
 INSERT INTO gene_ontologies (pk_id_GO, desc_GO, GO_number) VALUES
 (1, 'DNA-binding transcription factor activity', 'GO:0003700'),
 (2, 'Regulation of transcription by RNA polymerase II', 'GO:0006357'),
@@ -242,7 +261,7 @@ INSERT INTO gene_ontologies (pk_id_GO, desc_GO, GO_number) VALUES
 (8, 'Cellular response to DNA damage stimulus', 'GO:0006974');
 
 
--- 18. GENES (10 registres)
+-- 22. GENES (10 registres)
 INSERT INTO genes (pk_id_gene, name_gene, description_gene) VALUES
 (1, 'TP53', 'Cellular tumor antigen p53; acts as a tumor suppressor in many tumor types'),
 (2, 'BRCA1', 'Breast cancer type 1 susceptibility protein; plays a central role in DNA repair'),
@@ -261,7 +280,7 @@ INSERT INTO genes (pk_id_gene, name_gene, description_gene) VALUES
 (15, 'HBB', 'Hemoglobin subunit beta; structural component required for oxygen transport in erythrocytes');
 
 
--- 19. GENE_GO (15 registres) - Corregit GO 9 inexistent -> 8
+-- 23. GENE_GO (15 registres) - Corregit GO 9 inexistent -> 8
 INSERT INTO gene_go (pk_fk_id_GO, pk_fk_id_gene) VALUES
 (1, 1), (3, 1), (4, 1), (8, 1),
 (8, 2), (5, 2),
@@ -275,7 +294,7 @@ INSERT INTO gene_go (pk_fk_id_GO, pk_fk_id_gene) VALUES
 (6, 14),
 (7, 15);
 
--- 20. GENE_ASS (15 registres) - Eliminada columna generada gene_length
+-- 24. GENE_ASS (15 registres) - Eliminada columna generada gene_length
 INSERT INTO gene_ass (pk_fk_id_ass, pk_fk_id_gene, TSS, TES) VALUES
 (1, 1, 7668421, 7687490),
 (2, 1, 7571720, 7590868),
@@ -298,7 +317,7 @@ INSERT INTO gene_ass (pk_fk_id_ass, pk_fk_id_gene, TSS, TES) VALUES
 (1, 14, 25205246, 25250929),
 (1, 15, 5225464, 5227071);  
 
--- 21. EXPRESSION (60 registres) - S'executa al final perquè el trigger assigni gene_expressed correctament
+-- 25. EXPRESSION (60 registres) - S'executa al final perquè el trigger assigni gene_expressed correctament
 INSERT INTO expression (pk_fk_id_exp, pk_fk_id_gene, expression_value) VALUES
 -- Exp 1 (HM -> llindar 1.0)
 (1, 1, 4.50), (1, 2, 0.40), (1, 3, 12.80), (1, 6, 45.20), (1, 7, 38.10),

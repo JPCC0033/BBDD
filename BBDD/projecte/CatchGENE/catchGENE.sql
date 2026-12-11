@@ -309,7 +309,6 @@ ALTER TABLE expression
         FOREIGN KEY (pk_fk_id_gene) REFERENCES genes(pk_id_gene)
         ON UPDATE CASCADE ON DELETE RESTRICT;
 
-DELIMITER $$
 
 
 /*
@@ -318,6 +317,8 @@ TRIGGERS
 -------------------------------------------------------------------------------------------
 */
 -- trigger to give a quality answer over if a value is expressed or not based on a threshold different for each technique
+DELIMITER $$
+
 CREATE TRIGGER trg_threshold_signal_type
 BEFORE INSERT ON expression
 FOR EACH ROW
