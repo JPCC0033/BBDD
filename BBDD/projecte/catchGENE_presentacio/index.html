@@ -134,7 +134,7 @@
     <div class="metrics-grid">
       <div class="metric-card" style="border-color:#10b98144"><div class="metric-top" style="color:var(--green)"><span>Esquema 3FN</span><span>📐</span></div><div class="metric-val">25</div><div class="metric-sub">Taules Normalitzades</div></div>
       <div class="metric-card" style="border-color:#06b6d444"><div class="metric-top" style="color:var(--cyan)"><span>Jerarquies</span><span>🔀</span></div><div class="metric-val">2 ISA</div><div class="metric-sub">Disjunta &amp; Solapada</div></div>
-      <div class="metric-card" style="border-color:#f59e0b44"><div class="metric-top" style="color:var(--amber)"><span>Lògica &amp; DCL</span><span>⚡</span></div><div class="metric-val">2 Rols</div><div class="metric-sub">UDFs, SPs, Triggers &amp; Event</div></div>
+      <div class="metric-card" style="border-color:#f59e0b44"><div class="metric-top" style="color:var(--amber)"><span>Lògica &amp; DCL</span><span>⚡</span></div><div class="metric-val">3 Rols</div><div class="metric-sub">UDFs, SPs, Triggers &amp; Event</div></div>
       <div class="metric-card" style="border-color:#a855f744"><div class="metric-top" style="color:var(--purple)"><span>Escala Real</span><span>🧠</span></div><div class="metric-val">&gt;1,4M</div><div class="metric-sub">Registres + PyTorch</div></div>
     </div>
   </div>
@@ -159,13 +159,13 @@
           <li><strong>3 Vistes de documentació:</strong> <code>info_tablas</code>, <code>registros_tablas</code> i <code>estructura_bbdd</code>.</li>
           <li><strong>15 consultes SQL:</strong> selecció simple, <code>INNER/LEFT JOIN</code>, CTEs (<code>WITH</code>) i <em>Window Functions</em>.</li>
           <li><strong>2 Funcions UDF:</strong> <code>fn_log2_fold_change_exp</code> i <code>fn_classificar_expressio_gen</code>.</li>
-          <li><strong>6 Stored Procedures:</strong> consultes segures, expressió diferencial, rols i auditoria.</li>
+          <li><strong>7 Stored Procedures:</strong> consultes segures, expressió diferencial, rols i auditoria.</li>
         </ul>
       </div>
       <div class="card" style="border-color:#a855f744">
         <h3 style="color:var(--purple)">✅ Seguretat DCL i Auditoria (MF02)</h3>
         <ul>
-          <li><strong>2 Rols MySQL:</strong> <code>rol_catchgene_reader</code> i <code>rol_catchgene_creator</code> amb permisos dinàmics per cursor.</li>
+          <li><strong>3 Rols MySQL:</strong> <code>rol_admin</code>, <code>rol_catchgene_reader</code> i <code>rol_catchgene_creator</code> amb permisos dinàmics per cursor.</li>
           <li><strong>Control de Propietat:</strong> triggers <code>BEFORE</code> que impedeixen alterar experiments aliens.</li>
           <li><strong>Auditoria Automàtica:</strong> triggers <code>AFTER</code> sobre 18 taules cap a <code>audit_log</code>.</li>
           <li><strong>1 Event periòdic:</strong> <code>evt_neteja_queries_antigues</code> (purga mensual &gt; 1 any).</li>
@@ -2905,6 +2905,9 @@ CREATE TRIGGER trg_tr_ad AFTER DELETE ON transcription_catalog FOR EACH ROW CALL
 -- -----------------------------------------------------
 CREATE ROLE 'rol_catchgene_reader';
 CREATE ROLE 'rol_catchgene_creator';
+CREATE ROLE 'rol_admin';
+
+GRANT ALL PRIVILEGES ON catchgene.* TO 'rol_admin';
 
 GRANT SELECT ON catchgene.* TO 'rol_catchgene_reader';
 GRANT EXECUTE ON PROCEDURE catchgene.sp_registrar_i_executar_consulta TO 'rol_catchgene_reader';
@@ -3043,7 +3046,7 @@ LIMIT 10;</textarea>
           <strong style="color:#f472b6;">🛡️ usuaris_catchGENE.sql</strong>
           <span style="font-size:0.75rem; color:var(--muted);">DCL + Auditoria ↗</span>
         </div>
-        <p style="font-size:0.82rem; color:var(--muted);">Rols (reader/creator), gestió d'usuaris, control de propietat i triggers d'auditoria.</p>
+        <p style="font-size:0.82rem; color:var(--muted);">Rols (admin/reader/creator), gestió d'usuaris, control de propietat i triggers d'auditoria.</p>
       </a>
 
       <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/CatchGENE/inserts_catchGENE.sql/" target="_blank" class="card" style="padding:18px; border-color:#06b6d444; display:block; transition:0.2s;">
@@ -3069,7 +3072,20 @@ LIMIT 10;</textarea>
         </div>
         <p style="font-size:0.82rem; color:var(--muted);">Índex general, arquitectura i guia d'execució pas a pas del repositori.</p>
       </a>
-
+      <a href="https://github.com/JPCC0033/BBDD/tree/main/BBDD/projecte/autom/README.md" target="_blank" class="card" style="padding:18px; border-color:#9ca3af44; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#e5e7eb;">📝 Build_CatchGENE.md</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">Guia ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Procés d'automatització de càrrega de dades</p>
+      </a>
+      <a href="https://github.com/JPCC0033/BBDD/blob/main/BBDD/projecte/autom/NN/README_NN.md" target="_blank" class="card" style="padding:18px; border-color:#9ca3af44; display:block; transition:0.2s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:#e5e7eb;">📝 NeuralNetwork.md</strong>
+          <span style="font-size:0.75rem; color:var(--muted);">Guia ↗</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Exemple d'ús de la base de dades</p>
+      </a>
     </div>
   </div>
 </section>
