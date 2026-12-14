@@ -8,6 +8,9 @@ USERS ROLE ASSIGNMENT AND GRANT PERMISSIONS
 DROP ROLE IF EXISTS 'rol_catchgene_reader', 'rol_catchgene_creator';
 CREATE ROLE 'rol_catchgene_reader';
 CREATE ROLE 'rol_catchgene_creator';
+CREATE ROLE 'rol_admin';
+
+GRANT ALL PRIVILEGES ON catchgene.* TO 'rol_admin';
 
 GRANT SELECT ON catchgene.* TO 'rol_catchgene_reader';
 GRANT EXECUTE ON PROCEDURE catchgene.sp_registrar_i_executar_consulta TO 'rol_catchgene_reader';
