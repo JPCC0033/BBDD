@@ -612,9 +612,121 @@ CREATE PROCEDURE sp_comparar_experiments_fc(
 
     DELIMITER ;
 
+-- STORED PROCEDURE to enter all the values from an experiment automatically from a tsv
+DROP PROCEDURE IF EXISTS sp_importar_tsv_expressio;
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_importar_tsv_expressio(
+	    IN p_id_exp INT,
+	    IN p_ruta_tsv VARCHAR(500) -- Exemple: '/var/lib/mysql-files/exp18.tsv'
+	)
+	BEGIN
+	    DECLARE v_id_gene INT;
+	    DECLARE v_resta LONGTEXT;
+	    DECLARE v_linia VARCHAR(200);
+	    DECLARE v_nom_gen VARCHAR(50);
+	    DECLARE v_valor DECIMAL(10, 2);
+	    DECLARE v_pos_nl INT;
+	    DECLARE v_pos_tab INT;
+	    DECLARE v_comptador INT DEFAULT 0;
+
+	    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+	    BEGIN
+		SET @skip_audit_expression = 0;
+		ROLLBACK;
+		RESIGNAL;
+	    END;
+
+	    -- Llegir el fitxer .tsv directament del disc
+	    SET v_resta = LOAD_FILE(p_ruta_tsv);
+	    IF v_resta IS NULL THEN
+		SIGNAL SQLSTATE '45000'
+		SET MESSAGE_TEXT = 'Error: No s''ha pogut llegir el fitxer .tsv (comprova la ruta i permisos secure_file_priv).';
+	    END IF;
+
+	    SET v_resta = REPLACE(TRIM(v_resta), '\r\n', '\n');
+
+	    START TRANSACTION;
+
+	    -- Check experiment and selecting type
+	    IF NOT EXISTS (
+		SELECT 1 FROM experiments e
+		WHERE e.pk_id_exp = p_id_exp
+		  AND (
+		      EXISTS (SELECT 1 FROM exp_tr WHERE pk_fk_id_exp = e.pk_id_exp) OR
+		      EXISTS (SELECT 1 FROM exp_da WHERE pk_fk_id_exp = e.pk_id_exp) OR
+		      EXISTS (SELECT 1 FROM exp_tf WHERE pk_fk_id_exp = e.pk_id_exp) OR
+		      EXISTS (SELECT 1 FROM exp_hm WHERE pk_fk_id_exp = e.pk_id_exp)
+		  )
+	    ) THEN
+		SIGNAL SQLSTATE '45000'
+		SET MESSAGE_TEXT = 'Error: L''experiment no existeix o no té assignat cap tipus tècnic (TR/DA/TF/HM).';
+	    END IF;
+
+	    -- Trigger down
+	    SET @skip_audit_expression = 1;
+
+	    -- 2. Start with the insertion
+	    WHILE LENGTH(v_resta) > 0 DO
+		SET v_pos_nl = LOCATE('\n', v_resta);
+		IF v_pos_nl > 0 THEN
+		    SET v_linia = TRIM(SUBSTRING(v_resta, 1, v_pos_nl - 1));
+		    SET v_resta = SUBSTRING(v_resta, v_pos_nl + 1);
+		ELSE
+		    SET v_linia = TRIM(v_resta);
+		    SET v_resta = '';
+		END IF;
+
+		IF v_linia <> '' THEN
+		    SET v_pos_tab = LOCATE('\t', v_linia);
+		    IF v_pos_tab = 0 THEN
+		        SIGNAL SQLSTATE '45000'
+		        SET MESSAGE_TEXT = 'Error de format TSV: Cada fila ha de tenir 2 columnes separades per tabulador (GEN\\tVALOR).';
+		    END IF;
+
+		    SET v_nom_gen = TRIM(SUBSTRING(v_linia, 1, v_pos_tab - 1));
+
+		    -- Avoid header
+		    IF LOWER(v_nom_gen) NOT IN ('gene', 'name_gene', 'gene_name', 'symbol') THEN
+		        SET v_valor = CAST(TRIM(SUBSTRING(v_linia, v_pos_tab + 1)) AS DECIMAL(10, 2));
+
+		        SET v_id_gene = NULL;
+		        SELECT pk_id_gene INTO v_id_gene
+		        FROM genes
+		        WHERE UPPER(name_gene) = UPPER(v_nom_gen)
+		        LIMIT 1;
+
+		        IF v_id_gene IS NULL THEN
+		            SIGNAL SQLSTATE '45000'
+		            SET MESSAGE_TEXT = 'Error: Un dels gens del TSV no existeix al catàleg genes.';
+		        END IF;
+
+		        INSERT INTO expression (pk_fk_id_exp, pk_fk_id_gene, expression_value)
+		        VALUES (p_id_exp, v_id_gene, v_valor);
+
+		        SET v_comptador = v_comptador + 1;
+		    END IF;
+		END IF;
+	    END WHILE;
+
+	    -- Trigger back active
+	    SET @skip_audit_expression = 0;
+
+	    CALL sp_registrar_auditoria(
+		'expression',
+		'INSERT',
+		CAST(p_id_exp AS CHAR),
+		CONCAT('Importació massiva via sp_importar_tsv_expressio (', v_comptador, ' gens inserits a l''experiment ', p_id_exp, ')')
+	    );
+
+	    COMMIT;
+	END
+
+DELIMITER ;
 
 
-
+-- CALL sp_importar_tsv_expressio(18, 'C:/users/ErnestMontserrat/Projectes/Bombagenica/exp18.tsv');
 
 
 

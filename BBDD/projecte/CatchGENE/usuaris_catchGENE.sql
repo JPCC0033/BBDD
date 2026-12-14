@@ -452,7 +452,24 @@ CREATE TRIGGER trg_experiments_ai AFTER INSERT ON experiments FOR EACH ROW CALL 
 CREATE TRIGGER trg_experiments_au AFTER UPDATE ON experiments FOR EACH ROW CALL sp_registrar_auditoria('experiments', 'UPDATE', OLD.pk_id_exp, 'Experiment actualitzat');
 CREATE TRIGGER trg_experiments_ad AFTER DELETE ON experiments FOR EACH ROW CALL sp_registrar_auditoria('experiments', 'DELETE', OLD.pk_id_exp, 'Experiment eliminat');
 
-CREATE TRIGGER trg_expression_ai AFTER INSERT ON expression FOR EACH ROW CALL sp_registrar_auditoria('expression', 'INSERT', CONCAT(NEW.pk_fk_id_exp, '-', NEW.pk_fk_id_gene), CONCAT('Valor afegit: ', NEW.expression_value));
+DROP TRIGGER IF EXISTS trg_expression_ai;
+
+DELIMITER $$
+
+CREATE TRIGGER trg_expression_ai AFTER INSERT ON expression FOR EACH ROW
+BEGIN
+    IF IFNULL(@skip_audit_expression, 0) = 0 THEN
+        CALL sp_registrar_auditoria(
+            'expression', 
+            'INSERT', 
+            CONCAT(NEW.pk_fk_id_exp, '-', NEW.pk_fk_id_gene), 
+            CONCAT('Inserció individual valor expressió: ', NEW.expression_value)
+        );
+    END IF;
+END
+
+DELIMITER ;
+
 CREATE TRIGGER trg_expression_au AFTER UPDATE ON expression FOR EACH ROW CALL sp_registrar_auditoria('expression', 'UPDATE', CONCAT(OLD.pk_fk_id_exp, '-', OLD.pk_fk_id_gene), CONCAT('Valor: ', OLD.expression_value, ' -> ', NEW.expression_value));
 CREATE TRIGGER trg_expression_ad AFTER DELETE ON expression FOR EACH ROW CALL sp_registrar_auditoria('expression', 'DELETE', CONCAT(OLD.pk_fk_id_exp, '-', OLD.pk_fk_id_gene), CONCAT('Registre eliminat (valor: ', OLD.expression_value, ')'));
 
